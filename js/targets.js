@@ -301,7 +301,7 @@ function actualSoldQuantity(repName, product, month) {
 }
 
 function setSupervisorTargetSection(sectionId) {
-    const sections = [`teamOrdersSection`, `teamFinanceRejectedSection`, `allOrdersSection`, `setTargetsSection`, `targetDashboardSection`, `supervisorReminderSection`];
+    const sections = [`supervisorOrderTrackingSection`, `teamOrdersSection`, `teamFinanceRejectedSection`, `allOrdersSection`, `setTargetsSection`, `targetDashboardSection`, `supervisorReminderSection`];
     sections.forEach(id => {
         if (el(id)) el(id).style.display = id === sectionId ? `block` : `none`;
     });

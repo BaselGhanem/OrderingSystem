@@ -364,7 +364,7 @@ async function loadApprovalReminders() {
 }
 
 $rem(`managerReminderBtn`)?.addEventListener(`click`, async () => {
-    const sections = [`teamOrdersSection`, `teamFinanceRejectedSection`, `allOrdersSection`, `setTargetsSection`, `targetDashboardSection`, `supervisorReminderSection`];
+    const sections = [`supervisorOrderTrackingSection`, `teamOrdersSection`, `teamFinanceRejectedSection`, `allOrdersSection`, `setTargetsSection`, `targetDashboardSection`, `supervisorReminderSection`];
     sections.forEach(id => { const section = $rem(id); if (section) section.style.display = id === `supervisorReminderSection` ? `block` : `none`; });
     [$rem(`advancedManagerDashboard`), $rem(`managerDateFilters`)].forEach(element => { if (element) element.style.display = `none`; });
     document.querySelectorAll(`.supervisor-premium-tabs .btn-subtab[data-target-section]`).forEach(button => button.classList.toggle(`active`, button.id === `managerReminderBtn`));

@@ -771,6 +771,7 @@
 <button class="btn-subtab" data-target-section="targetDashboardSection" id="managerTargetDashboardBtn" type="button"><i class="ph ph-chart-line-up"></i><span>متابعة الأهداف</span></button>
 </div>
 <div class="supervisor-group-content" id="supervisorGroup2" hidden>
+<button class="btn-subtab" data-target-section="supervisorOrderTrackingSection" id="managerOrderTrackingBtn" type="button"><i class="ph ph-list-checks"></i><span>متابعة الطلبيات</span></button>
 <button class="btn-subtab" data-target-section="supervisorReminderSection" id="managerReminderBtn" type="button"><i class="ph ph-whatsapp-logo"></i><span>متابعة واتساب أو إيميل</span></button>
 <button class="btn-subtab reservation-nav-btn" type="button" onclick="window.location.href='inventory_reservation.html'"><i class="ph ph-lock-key"></i><span>حجز الأصناف المقطوعة</span></button>
 </div>
@@ -848,6 +849,16 @@
         <div class="approval-reminder-warning" id="approvalReminderWarning" hidden></div>
         <div class="approval-reminder-grid" id="approvalReminderGrid"><div class="approval-reminder-loading"><i class="ph ph-circle-notch ph-spin"></i> جاري تحميل الطلبيات المعلقة...</div></div>
     </section>
+<section id="supervisorOrderTrackingSection" style="display:none" aria-labelledby="supervisorOrderTrackingTitle">
+<h3 id="supervisorOrderTrackingTitle">متابعة طلبيات الفريق</h3>
+<div id="supervisorTrackingFilters"></div>
+<div class="table-responsive mobile-cards">
+<table class="order-table" id="supervisorOrderTrackingTable">
+<thead><tr><th>اسم العميل</th><th>تاريخ ادخال الطلبية</th><th>الحالة الحالية</th><th>تاريخ اخر حركة</th><th>قيمة الطلبية (د.ا)</th></tr></thead>
+<tbody id="supervisorOrderTrackingBody"><tr><td colspan="5">جاري تحميل الطلبيات...</td></tr></tbody>
+</table>
+</div>
+</section>
 <div id="teamOrdersSection">
 <div id="managerControls" style="margin-bottom: 20px;">
 <!-- تم إخفاء البطاقات القديمة لأننا أضفنا Dashboard شامل فوق -->
@@ -855,7 +866,7 @@
 <div class="card"><strong>عدد الطلبيات:</strong> <span id="managerOrdersCount">0</span></div>
 <div class="card"><strong>قيمة الطلبيات:</strong> <span id="managerOrdersTotal">0.00</span> د.ا</div>
 </div>
-<div class="supervisor-filter-bar">
+<div class="supervisor-filter-bar" id="managerSharedOrderFilters">
 <div class="supervisor-filter-search" data-filter-kind="rep">
 <i class="ph ph-user-list supervisor-filter-search-icon"></i>
 <input class="form-control supervisor-search-input" id="managerRepFilter" aria-label="تصفية حسب المندوب" autocomplete="off" placeholder="ابحث أو اختر المندوب..." type="text"/>
@@ -1092,7 +1103,7 @@
                 علمت ذلك، شكراً
             </button>
 </div>
-</div></div><div id="toast-container"></div><script src="js/app.js?v=20261122_app_dialog_v2" type="module"></script><script src="js/targets.js?v=20261006_reads1" type="module"></script><script src="js/supervisor-reminders.js?v=20261006_reads1" type="module"></script><script type="module" src="js/forecast-supervisor.js?v=20261006_reads1"></script>
+</div></div><div id="toast-container"></div><script src="js/app.js?v=20261130_tracking_v1" type="module"></script><script src="js/targets.js?v=20261130_tracking_v1" type="module"></script><script src="js/supervisor-reminders.js?v=20261130_tracking_v1" type="module"></script><script type="module" src="js/forecast-supervisor.js?v=20261130_tracking_v1"></script>
 <script>
     const supervisorGroups = document.querySelectorAll(`[data-supervisor-group]`);
     supervisorGroups.forEach(button => button.addEventListener(`click`, () => {

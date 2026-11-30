@@ -249,9 +249,21 @@ function initializeManagerView(managerName, representatives) {
             ['setTargetsSection', 'targetDashboardSection', 'supervisorReminderSection', 'forecastTeamSection', 'forecastTrackingSection'].forEach(id => { const section = getEl(id); if (section) section.style.display = 'none'; });
             if (getEl('advancedManagerDashboard')) getEl('advancedManagerDashboard').style.display = 'grid';
             if (getEl('managerDateFilters')) getEl('managerDateFilters').style.display = 'block';
+            const tracking = getEl(`supervisorOrderTrackingSection`);
+            if (tracking) tracking.style.display = target === `tracking` ? `block` : `none`;
+            const sharedFilters = getEl(`managerSharedOrderFilters`);
+            const filterHost = getEl(target === `tracking` ? `supervisorTrackingFilters` : `managerControls`);
+            if (sharedFilters && filterHost) filterHost.prepend(sharedFilters);
             teamSection.style.display = target === 'team' ? 'block' : 'none';
             rejectedSection.style.display = target === 'financeRejected' ? 'block' : 'none';
             allSection.style.display = target === 'all' ? 'block' : 'none';
+            if (target === `tracking`) {
+                if (unsubAllOrders) { unsubAllOrders(); unsubAllOrders = null; }
+                getEl(`managerOrderTrackingBtn`)?.classList.add(`active`);
+                applyManagerFilters();
+                if (!unsubManagerOrders) loadManagerOrders();
+                return;
+            }
             if (target === 'team') {
                 if (unsubAllOrders) { unsubAllOrders(); unsubAllOrders = null; }
                 myTeamBtn.classList.add('active');
@@ -268,6 +280,7 @@ function initializeManagerView(managerName, representatives) {
             allOrdersBtn.classList.add('active');
             loadAllCompanyOrders();
         };
+        getEl(`managerOrderTrackingBtn`)?.addEventListener(`click`, () => showManagerSection(`tracking`));
         myTeamBtn.onclick = () => showManagerSection('team');
         financeRejectedBtn.onclick = () => showManagerSection('financeRejected');
         allOrdersBtn.onclick = () => showManagerSection('all');
@@ -3552,10 +3565,28 @@ function applyManagerFilters() {
     const sorted = sortSupervisorOrders(filtered, 'manager');
 
     renderManagerOrders(sorted);
+    renderSupervisorOrderTracking(filtered);
     renderManagerFinanceRejectedOrders(financeRejectedOrders);
     if (!getEl('managerAllOrdersBtn')?.classList.contains('active')) {
         updateAdvancedManagerDashboard(sorted);
     }
+}
+
+function renderSupervisorOrderTracking(orders = []) {
+    const tbody = getEl(`supervisorOrderTrackingBody`);
+    if (!tbody) return;
+    const sorted = [...orders].sort((a, b) =>
+        (getOrderLastActionDate(b)?.getTime() || 0) - (getOrderLastActionDate(a)?.getTime() || 0));
+    tbody.innerHTML = sorted.length ? sorted.map(order => {
+        const status = getEffectiveOrderStatus(order) || `pending`;
+        return `<tr class="row-${escapePrintHtml(status)}">
+            <td data-label="اسم العميل">${escapePrintHtml(order.pharmacyName || `-`)}</td>
+            <td data-label="تاريخ ادخال الطلبية">${escapePrintHtml(formatDateTime(order.createdAt))}</td>
+            <td data-label="الحالة الحالية"><span class="status-badge ${escapePrintHtml(status)}">${escapePrintHtml(getWorkflowStatusLabel(status))}</span>${getReservedOrderBadge(order)}${extraBadge(order)}</td>
+            <td data-label="تاريخ اخر حركة">${escapePrintHtml(formatOrderLastAction(order))}</td>
+            <td data-label="قيمة الطلبية (د.ا)">${parseAppNumber(order.grandTotal).toLocaleString(`en-US`, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</td>
+        </tr>`;
+    }).join(``) : `<tr><td colspan="5"><div class="empty-state"><i class="ph ph-magnifying-glass"></i><h3>لا توجد طلبيات مطابقة للبحث</h3></div></td></tr>`;
 }
 
 function renderManagerOrders(orders) {

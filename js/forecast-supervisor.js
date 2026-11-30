@@ -1,4 +1,4 @@
-const sections = [`teamOrdersSection`, `teamFinanceRejectedSection`, `allOrdersSection`, `setTargetsSection`, `targetDashboardSection`, `supervisorReminderSection`, `forecastTeamSection`, `forecastTrackingSection`];
+const sections = [`supervisorOrderTrackingSection`, `teamOrdersSection`, `teamFinanceRejectedSection`, `allOrdersSection`, `setTargetsSection`, `targetDashboardSection`, `supervisorReminderSection`, `forecastTeamSection`, `forecastTrackingSection`];
 const modes = { forecastTeamSection: `team`, forecastTrackingSection: `tracking` };
 document.querySelectorAll(`[data-target-section]`).forEach(button => button.addEventListener(`click`, () => {
     const id = button.dataset.targetSection;
