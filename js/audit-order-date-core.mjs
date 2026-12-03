@@ -1,4 +1,29 @@
-export const FIELDS = ['createdAt','supervisorApprovedAt','marketManagerApprovedAt','financeApprovedAt'];
+export const FIELD_LABELS = Object.freeze({
+    "createdAt": "الإدخال",
+    "supervisorApprovedAt": "موافقة المشرف",
+    "marketManagerApprovedAt": "موافقة مدير السوق",
+    "financeApprovedAt": "موافقة المالية",
+    "marketManagerRejectedAt": "رفض مدير السوق",
+    "financeRejectedAt": "رفض المالية",
+    "returnedAt": "الإرجاع",
+    "returnResolvedAt": "معالجة الإرجاع",
+    "representativeFinanceJustificationAt": "رد المندوب للمالية",
+    "orderStaffReadyAt": "جاهزية قسم الطلبيات",
+    "marketManagerEditedAt": "تعديل مدير السوق",
+    "orderStaffEditedAt": "تعديل قسم الطلبيات",
+    "reportsEditedAt": "تعديل التقارير",
+    "lastEditedAt": "آخر تعديل",
+    "lastManualStatusChangeAt": "تعديل الحالة",
+    "financeExportedAt": "تصدير المالية",
+    "exportedAt": "التصدير",
+    "invoicedAt": "تمت الفوترة",
+    "hiddenAt": "الإخفاء",
+    "lastPrintedAt": "آخر طباعة",
+    "deletedAt": "الحذف",
+    "updatedAt": "آخر تحديث",
+    "changedAt": "آخر حركة"
+});
+export const FIELDS = Object.freeze(Object.keys(FIELD_LABELS));
 const formatter = new Intl.DateTimeFormat('sv-SE', {timeZone:'Asia/Amman',year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',second:'2-digit',hourCycle:'h23'});
 export const localTime = seconds => formatter.format(new Date(seconds * 1000));
 export function parseDay(s) {
