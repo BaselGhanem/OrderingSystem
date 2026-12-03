@@ -1,0 +1,10 @@
+# Order date correction — staged only
+
+Do not merge or publish until the rules and legacy paths pass emulator and staging checks. This patch does not deploy or alter Firestore.
+
+- Audit Center prompts for a password only. The UI uses a fixed internal identifier, not an email address the admin has to supply. There is no password in source, no Google sign-in, no browser PIN, and no persisted session.
+- In staging, enable Firebase Email/Password. Provision the internal account shown in the UI source directly through a privileged admin session; choose a strong password in the secure provisioning surface, never in chat or source. Grant only that UID the boolean custom claim `orderDateAdmin` using the Firebase Admin SDK. The synthetic address has no mailbox or self-service reset; rotate its password from the privileged admin session.
+- The rules candidate is deliberately in this folder rather than the live deploy configuration. Do not append it to the existing wildcard allow-all rules: it must replace that overlapping grant. After validation, an IAM-authorized admin sets `orderDateAdminConfig/enabled.enabled=true`. It cannot be set by browser clients under the candidate rules.
+- Verify in staging that anonymous and ordinary authenticated accounts cannot alter an order’s creation timestamp in place or perform date-only corrections, or set the enable flag, and that the privileged account can correct only the timestamp fields through the date-only path. Smoke-test existing submit, import, approvals, returns, cancellations, exports and reports, including any legitimate physical order deletes or rewrites before switching production rules. Do not enable the feature if legacy workflows require a conflicting operation.
+- The candidate is only a scoped improvement, not complete authentication for the old application. Historical order records and normal workflow fields retain the legacy model where necessary; broader hardening is a separate rollout.
+- No audit or invoice field is submitted by the app. The entire selection is checked in a transaction against previewed timestamp values and conflicts stop it rather than partly updating the selection.
