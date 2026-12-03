@@ -30,7 +30,7 @@ function start(){
             msg('جاري التحقق…');
             await setPersistence(auth,inMemoryPersistence);
             try{
-                await signInWithEmailAndPassword(auth,'order-date-admin@ordering-system.invalid',password);
+                await signInWithEmailAndPassword(auth,'order-date-adming@ordering-system.invalid',password);
                 await authorize();
             }catch(e){await signOut(auth);throw e;}
             $('date-admin-auth').hidden=true; $('date-admin-controls').hidden=false; msg('تم الدخول.');
