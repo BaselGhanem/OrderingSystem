@@ -12,14 +12,15 @@ const no=async p=>{await assertFails(p);checks++};
 try {
   await env.withSecurityRulesDisabled(async c=>{
     await setDoc(doc(c.firestore(),'orders','sample'),fake);
-    await setDoc(doc(c.firestore(),'orderDateAdminConfig','enabled'),{enabled:true});
+    await setDoc(doc(c.firestore(),'orderDateAdminConfig','enabled'),{enabled:true,uid:'date-admin'});
   });
   const anon=env.unauthenticatedContext().firestore(), ordinary=env.authenticatedContext('ordinary').firestore();
-  const admin=env.authenticatedContext('date-admin',{orderDateAdmin:true}).firestore();
+  const admin=env.authenticatedContext('date-admin').firestore();
   const order=db=>doc(db,'orders','sample'), flag=db=>doc(db,'orderDateAdminConfig','enabled');
   await no(getDoc(flag(anon)));
-  await no(setDoc(flag(ordinary),{enabled:true}));
-  await no(setDoc(flag(admin),{enabled:true}));
+  await no(getDoc(flag(ordinary)));
+  await no(setDoc(flag(ordinary),{enabled:true,uid:'date-admin'}));
+  await no(setDoc(flag(admin),{enabled:true,uid:'date-admin'}));
   await no(updateDoc(order(anon),{createdAt:d2,invoicedAt:d2}));
   await no(updateDoc(order(ordinary),{createdAt:d2}));
   await no(updateDoc(order(ordinary),{invoicedAt:d2}));
@@ -34,7 +35,7 @@ try {
   const saved=(await getDoc(order(admin))).data();
   if(!saved.createdAt.isEqual(d2)||!saved.invoicedAt.isEqual(d2)||saved.status!=='finance_approved'||saved.auditTrail.length!==0)throw Error('Unexpected persisted document');
   checks++;
-  await env.withSecurityRulesDisabled(c=>setDoc(flag(c.firestore()),{enabled:false}));
+  await env.withSecurityRulesDisabled(c=>setDoc(flag(c.firestore()),{enabled:false,uid:'date-admin'}));
   await no(updateDoc(order(admin),{createdAt:d1,invoicedAt:d1}));
   console.log(checks+' staging rules checks passed');
 } finally {await env.cleanup();}
