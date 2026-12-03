@@ -2,7 +2,7 @@ import {db as legacyDB} from './firebase.js';
 import {initializeApp} from 'https://www.gstatic.com/firebasejs/12.19.0/firebase-app.js';
 import {getAuth,setPersistence,inMemoryPersistence,signInWithEmailAndPassword,signOut} from 'https://www.gstatic.com/firebasejs/12.19.0/firebase-auth.js';
 import {getFirestore,getDocFromServer,getDocsFromServer,runTransaction,doc,collection,query,where,orderBy,limit,Timestamp} from 'https://www.gstatic.com/firebasejs/12.19.0/firebase-firestore.js';
-import {FIELDS,localTime,parseDay,instantOf,signature,plan} from './audit-order-date-core.mjs';
+import {FIELD_LABELS,localTime,parseDay,instantOf,signature,plan} from './audit-order-date-core.mjs';
 
 const root = document.getElementById('date-admin-panel');
 if (root) start();
@@ -65,11 +65,10 @@ function start(){
         if(!selected.length||selected.length>50) throw Error('حدد من طلبية واحدة إلى 50 طلبية.');
         const affected=selected.map(o=>({...o,next:plan(o.data,target)})).filter(o=>Object.keys(o.next).length);
         if(!affected.length) throw Error('ما في تواريخ تحتاج تعديل.');
-        const names=['الإدخال','المشرف','مدير السوق','المالية'];
-        const summary=affected.map(o=>(o.data.orderNumber||o.ref.id.slice(0,10))+' | '+Object.entries(o.next).map(([k,v])=>names[FIELDS.indexOf(k)]+': '+localTime(v[0])).join('، ')).join('\n');
+        const summary=affected.map(o=>(o.data.orderNumber||o.ref.id.slice(0,10))+' | '+Object.entries(o.next).map(([k,v])=>FIELD_LABELS[k]+': '+localTime(v[0])).join('، ')).join('\n');
         shown={target,affected};
         $('date-admin-save').disabled=false;
-        msg('معاينة '+affected.length+' طلبية. الفوترة وسجل التدقيق لا يتغيران.\n'+summary);
+        msg('معاينة '+affected.length+' طلبية. يشمل تاريخ الفوترة داخل النظام فقط. سجل التدقيق وفاتورة SAP لا يتغيران.\n'+summary);
     });
     $('date-admin-save').onclick=()=>exclusive(async()=>{
         if(!shown)return;
