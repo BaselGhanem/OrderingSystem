@@ -19,8 +19,7 @@ function start(){
         try{await fn();}catch(e){msg(e?.code ? 'تعذر التنفيذ. تأكد من صلاحية الدخول أو حصة Firestore. إذا كنت تحفظ، أعد البحث للتحقق قبل إعادة المحاولة.' : (e?.message || 'تعذر التنفيذ.'));}finally{busy=false;root.setAttribute('aria-busy','false');}
     }
     async function authorize(){
-        const token=await auth.currentUser?.getIdTokenResult();
-        if(token?.claims?.orderDateAdmin!==true) throw Error('الحساب لا يملك صلاحية تعديل التواريخ.');
+        if(!auth.currentUser) throw Error('سجّل الدخول أولا.');
         const guard=await getDocFromServer(doc(db,'orderDateAdminConfig','enabled'));
         if(guard.data()?.enabled!==true) throw Error('أداة تعديل التواريخ غير مفعلة.');
     }
