@@ -1,0 +1,39 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function dateAdmin() {
+      return request.auth != null && request.auth.token.orderDateAdmin == true;
+    }
+    function dateToolEnabled() {
+      return get(/databases/$(database)/documents/orderDateAdminConfig/enabled).data.enabled == true;
+    }
+    function orderDiff() {
+      return request.resource.data.diff(resource.data).affectedKeys();
+    }
+    function orderDateFields() {
+      return ['createdAt','supervisorApprovedAt','marketManagerApprovedAt','financeApprovedAt'];
+    }
+    function timestampIfChanged(field) {
+      return !orderDiff().hasAny([field]) || request.resource.data[field] is timestamp;
+    }
+    match /orderDateAdminConfig/{id} {
+      allow read: if id == 'enabled' && dateAdmin();
+      allow write: if false;
+    }
+    match /orders/{id} {
+      // Compatibility for existing order entry and workflow. Date-only corrections use the admin path.
+      allow read, create: if true;
+      allow update: if !orderDiff().hasAny(['createdAt']) && !orderDiff().hasOnly(orderDateFields());
+      allow update: if dateAdmin() && dateToolEnabled()
+        && orderDiff().hasOnly(orderDateFields())
+        && timestampIfChanged('createdAt')
+        && timestampIfChanged('supervisorApprovedAt')
+        && timestampIfChanged('marketManagerApprovedAt')
+        && timestampIfChanged('financeApprovedAt');
+      allow delete: if false;
+    }
+    match /{top}/{remainder=**} {
+      allow read, write: if top != 'orders' && top != 'orderDateAdminConfig';
+    }
+  }
+}
