@@ -11,7 +11,7 @@ service cloud.firestore {
       return request.resource.data.diff(resource.data).affectedKeys();
     }
     function orderDateFields() {
-      return ['createdAt','supervisorApprovedAt','marketManagerApprovedAt','financeApprovedAt'];
+      return ['createdAt', 'supervisorApprovedAt', 'marketManagerApprovedAt', 'financeApprovedAt', 'marketManagerRejectedAt', 'financeRejectedAt', 'returnedAt', 'returnResolvedAt', 'representativeFinanceJustificationAt', 'orderStaffReadyAt', 'marketManagerEditedAt', 'orderStaffEditedAt', 'reportsEditedAt', 'lastEditedAt', 'lastManualStatusChangeAt', 'financeExportedAt', 'exportedAt', 'invoicedAt', 'hiddenAt', 'lastPrintedAt', 'deletedAt', 'updatedAt', 'changedAt'];
     }
     function timestampIfChanged(field) {
       return !orderDiff().hasAny([field]) || request.resource.data[field] is timestamp;
@@ -29,7 +29,26 @@ service cloud.firestore {
         && timestampIfChanged('createdAt')
         && timestampIfChanged('supervisorApprovedAt')
         && timestampIfChanged('marketManagerApprovedAt')
-        && timestampIfChanged('financeApprovedAt');
+        && timestampIfChanged('financeApprovedAt')
+        && timestampIfChanged('marketManagerRejectedAt')
+        && timestampIfChanged('financeRejectedAt')
+        && timestampIfChanged('returnedAt')
+        && timestampIfChanged('returnResolvedAt')
+        && timestampIfChanged('representativeFinanceJustificationAt')
+        && timestampIfChanged('orderStaffReadyAt')
+        && timestampIfChanged('marketManagerEditedAt')
+        && timestampIfChanged('orderStaffEditedAt')
+        && timestampIfChanged('reportsEditedAt')
+        && timestampIfChanged('lastEditedAt')
+        && timestampIfChanged('lastManualStatusChangeAt')
+        && timestampIfChanged('financeExportedAt')
+        && timestampIfChanged('exportedAt')
+        && timestampIfChanged('invoicedAt')
+        && timestampIfChanged('hiddenAt')
+        && timestampIfChanged('lastPrintedAt')
+        && timestampIfChanged('deletedAt')
+        && timestampIfChanged('updatedAt')
+        && timestampIfChanged('changedAt');
       allow delete: if false;
     }
     match /{top}/{remainder=**} {
