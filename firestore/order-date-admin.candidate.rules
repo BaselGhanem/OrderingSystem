@@ -50,7 +50,7 @@ service cloud.firestore {
         && timestampIfChanged('deletedAt')
         && timestampIfChanged('updatedAt')
         && timestampIfChanged('changedAt');
-      allow delete: if false;
+      allow delete: if canCorrectDates();
     }
     match /{top}/{remainder=**} {
       allow read, write: if top != 'orders' && top != 'orderDateAdminConfig';

@@ -1,15 +1,13 @@
 import {db as legacyDB} from './firebase.js';
-import {initializeApp} from 'https://www.gstatic.com/firebasejs/12.19.0/firebase-app.js';
-import {getAuth,setPersistence,inMemoryPersistence,signInWithEmailAndPassword,signOut} from 'https://www.gstatic.com/firebasejs/12.19.0/firebase-auth.js';
-import {getFirestore,getDocFromServer,getDocsFromServer,runTransaction,doc,collection,query,where,orderBy,limit,Timestamp} from 'https://www.gstatic.com/firebasejs/12.19.0/firebase-firestore.js';
+import {createOrderAdministration} from './order-date-admin-auth.js';
+import {getDocsFromServer,runTransaction,collection,query,where,orderBy,limit,Timestamp} from 'https://www.gstatic.com/firebasejs/12.19.0/firebase-firestore.js';
 import {FIELD_LABELS,localTime,parseDay,instantOf,signature,plan} from './audit-order-date-core.mjs';
 
 const root = document.getElementById('date-admin-panel');
 if (root) start();
 function start(){
     const $=id=>document.getElementById(id);
-    const app=initializeApp(legacyDB.app.options,'audit-order-date-admin');
-    const auth=getAuth(app), db=getFirestore(app);
+    const {db,authorize,login,logout}=createOrderAdministration(legacyDB.app.options);
     let rows=[], shown=null, busy=false;
     const msg=t=>{$('date-admin-message').textContent=t;};
     function clearPreview(){ shown=null; $('date-admin-save').disabled=true; }
@@ -18,26 +16,17 @@ function start(){
         root.setAttribute('aria-busy','true');
         try{await fn();}catch(e){msg(e?.code ? 'تعذر التنفيذ. تأكد من صلاحية الدخول أو حصة Firestore. إذا كنت تحفظ، أعد البحث للتحقق قبل إعادة المحاولة.' : (e?.message || 'تعذر التنفيذ.'));}finally{busy=false;root.setAttribute('aria-busy','false');}
     }
-    async function authorize(){
-        if(!auth.currentUser) throw Error('سجّل الدخول أولا.');
-        const guard=await getDocFromServer(doc(db,'orderDateAdminConfig','enabled'));
-        if(guard.data()?.enabled!==true) throw Error('أداة تعديل التواريخ غير مفعلة.');
-    }
     $('date-admin-auth').addEventListener('submit', e=>{
         e.preventDefault();
         const input=$('date-admin-password'), password=input.value; input.value='';
         exclusive(async()=>{
             msg('جاري التحقق…');
-            await setPersistence(auth,inMemoryPersistence);
-            try{
-                await signInWithEmailAndPassword(auth,'order-date-adming@ordering-system.invalid',password);
-                await authorize();
-            }catch(e){await signOut(auth);throw e;}
+            await login(password);
             $('date-admin-auth').hidden=true; $('date-admin-controls').hidden=false; msg('تم الدخول.');
         });
     });
     $('date-admin-logout').onclick=()=>exclusive(async()=>{
-        await signOut(auth);rows=[];clearPreview();$('date-admin-results').replaceChildren();
+        await logout();rows=[];clearPreview();$('date-admin-results').replaceChildren();
         $('date-admin-auth').hidden=false;$('date-admin-controls').hidden=true;msg('تم الخروج.');
     });
     $('date-admin-find').onclick=()=>exclusive(async()=>{
@@ -61,13 +50,13 @@ function start(){
     $('date-admin-preview').onclick=()=>exclusive(async()=>{
         clearPreview(); const target=parseDay($('date-admin-target').value);
         const selected=[...$('date-admin-results').querySelectorAll('input:checked')].map(el=>rows[Number(el.dataset.index)]);
-        if(!selected.length||selected.length>50) throw Error('حدد من طلبية واحدة إلى 50 طلبية.');
+        if(!selected.length||selected.length>20) throw Error('حدد من طلبية واحدة إلى 20 طلبية.');
         const affected=selected.map(o=>({...o,next:plan(o.data,target)})).filter(o=>Object.keys(o.next).length);
         if(!affected.length) throw Error('ما في تواريخ تحتاج تعديل.');
         const summary=affected.map(o=>(o.data.orderNumber||o.ref.id.slice(0,10))+' | '+Object.entries(o.next).map(([k,v])=>FIELD_LABELS[k]+': '+localTime(v[0])).join('، ')).join('\n');
         shown={target,affected};
         $('date-admin-save').disabled=false;
-        msg('معاينة '+affected.length+' طلبية. يشمل تاريخ الفوترة داخل النظام فقط. سجل التدقيق وفاتورة SAP لا يتغيران.\n'+summary);
+        msg('معاينة '+affected.length+' طلبية. يشمل تاريخ الفوترة داخل النظام فقط. سجل التدقيق ورقم الفاتورة لا يتغيران.\n'+summary);
     });
     $('date-admin-save').onclick=()=>exclusive(async()=>{
         if(!shown)return;

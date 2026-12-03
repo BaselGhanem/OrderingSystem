@@ -15,6 +15,7 @@
                 <h2 id="dadDialogTitle"></h2>
                 <p id="dadDialogMessage"></p>
                 <textarea aria-label="النص المطلوب" rows="3" maxlength="4000" hidden></textarea>
+                <input aria-label="كلمة السر" type="password" autocomplete="current-password" hidden>
                 <div class="dad-dialog-actions">
                     <button class="dad-dialog-cancel" value="cancel">إلغاء</button>
                     <button class="dad-dialog-primary" value="accept">متابعة</button>
@@ -36,6 +37,9 @@
         const input = dialog.querySelector(`textarea`);
         input.hidden = mode !== `prompt`;
         input.value = mode === `prompt` ? initial : ``;
+        const password = dialog.querySelector(`input[type=password]`);
+        password.hidden = mode !== `password`;
+        password.value = ``;
         const cancel = dialog.querySelector(`.dad-dialog-cancel`);
         cancel.hidden = mode === `alert`;
         const primary = dialog.querySelector(`.dad-dialog-primary`);
@@ -45,11 +49,13 @@
         dialog.addEventListener(`close`, () => {
             const accepted = dialog.returnValue === `accept`;
             active = false;
-            resolve(mode === `prompt` ? (accepted ? input.value : null) : accepted);
+            const answer = mode === `password` ? (accepted ? password.value : null) : mode === `prompt` ? (accepted ? input.value : null) : accepted;
+            password.value = ``;
+            resolve(answer);
             queueMicrotask(showNext);
         }, { once: true });
         dialog.showModal();
-        (mode === `prompt` ? input : mode === `alert` ? primary : cancel).focus();
+        (mode === `prompt` ? input : mode === `password` ? password : mode === `alert` ? primary : cancel).focus();
     }
 
     function request(mode, message, initial = ``) {
@@ -62,6 +68,7 @@
     window.DadDialog = {
         alert: message => request(`alert`, message),
         confirm: message => request(`confirm`, message),
-        prompt: (message, initial) => request(`prompt`, message, initial)
+        prompt: (message, initial) => request(`prompt`, message, initial),
+        password: message => request(`password`, message)
     };
 })();

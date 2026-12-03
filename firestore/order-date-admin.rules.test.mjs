@@ -37,5 +37,9 @@ try {
   checks++;
   await env.withSecurityRulesDisabled(c=>setDoc(flag(c.firestore()),{enabled:false,uid:'date-admin'}));
   await no(updateDoc(order(admin),{createdAt:d1,invoicedAt:d1}));
+  await no(deleteDoc(order(admin)));
+  await no(deleteDoc(order(ordinary)));
+  await env.withSecurityRulesDisabled(c=>setDoc(flag(c.firestore()),{enabled:true,uid:'date-admin'}));
+  await yes(deleteDoc(order(admin)));
   console.log(checks+' staging rules checks passed');
 } finally {await env.cleanup();}
