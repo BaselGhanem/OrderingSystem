@@ -1,0 +1,45 @@
+import {readFileSync} from 'node:fs';
+import {initializeTestEnvironment, assertSucceeds, assertFails} from '@firebase/rules-unit-testing';
+import {doc,getDoc,setDoc,updateDoc,deleteDoc,Timestamp} from 'firebase/firestore';
+const projectId='demo-ordering-date';
+const env=await initializeTestEnvironment({projectId,firestore:{rules:readFileSync(new URL('./order-date-admin.candidate.rules',import.meta.url),'utf8')}});
+const d1=Timestamp.fromDate(new Date('2026-11-30T08:20:00Z'));
+const d2=Timestamp.fromDate(new Date('2026-12-01T08:20:00Z'));
+const fake={createdAt:d1,invoicedAt:d1,status:'invoiced',auditTrail:[],items:[]};
+let checks=0;
+const yes=async p=>{await assertSucceeds(p);checks++};
+const no=async p=>{await assertFails(p);checks++};
+try {
+  await env.withSecurityRulesDisabled(async c=>{
+    await setDoc(doc(c.firestore(),'orders','sample'),fake);
+    await setDoc(doc(c.firestore(),'orderDateAdminConfig','enabled'),{enabled:true,uid:'date-admin'});
+  });
+  const anon=env.unauthenticatedContext().firestore(), ordinary=env.authenticatedContext('ordinary').firestore();
+  const admin=env.authenticatedContext('date-admin').firestore();
+  const order=db=>doc(db,'orders','sample'), flag=db=>doc(db,'orderDateAdminConfig','enabled');
+  await no(getDoc(flag(anon)));
+  await no(getDoc(flag(ordinary)));
+  await no(setDoc(flag(ordinary),{enabled:true,uid:'date-admin'}));
+  await no(setDoc(flag(admin),{enabled:true,uid:'date-admin'}));
+  await no(updateDoc(order(anon),{createdAt:d2,invoicedAt:d2}));
+  await no(updateDoc(order(ordinary),{createdAt:d2}));
+  await no(updateDoc(order(ordinary),{invoicedAt:d2}));
+  await no(updateDoc(order(admin),{createdAt:d2,auditTrail:[{action:'must not write'}]}));
+  await no(updateDoc(order(admin),{invoicedAt:'2026-12-01'}));
+  await no(deleteDoc(order(anon)));
+  await yes(getDoc(flag(admin)));
+  await yes(getDoc(order(anon)));
+  await yes(setDoc(doc(anon,'orders','legacy-created'),{createdAt:d1,status:'pending',items:[]}));
+  await yes(updateDoc(order(anon),{status:'finance_approved',financeApprovedAt:d1,updatedAt:d1}));
+  await yes(updateDoc(order(admin),{createdAt:d2,invoicedAt:d2}));
+  const saved=(await getDoc(order(admin))).data();
+  if(!saved.createdAt.isEqual(d2)||!saved.invoicedAt.isEqual(d2)||saved.status!=='finance_approved'||saved.auditTrail.length!==0)throw Error('Unexpected persisted document');
+  checks++;
+  await env.withSecurityRulesDisabled(c=>setDoc(flag(c.firestore()),{enabled:false,uid:'date-admin'}));
+  await no(updateDoc(order(admin),{createdAt:d1,invoicedAt:d1}));
+  await no(deleteDoc(order(admin)));
+  await no(deleteDoc(order(ordinary)));
+  await env.withSecurityRulesDisabled(c=>setDoc(flag(c.firestore()),{enabled:true,uid:'date-admin'}));
+  await yes(deleteDoc(order(admin)));
+  console.log(checks+' staging rules checks passed');
+} finally {await env.cleanup();}

@@ -1,0 +1,59 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function dateSettings() {
+      return get(/databases/$(database)/documents/orderDateAdminConfig/enabled).data;
+    }
+    function canCorrectDates() {
+      let config = dateSettings();
+      return request.auth != null && config.uid == request.auth.uid && config.enabled == true;
+    }
+    function orderDiff() {
+      return request.resource.data.diff(resource.data).affectedKeys();
+    }
+    function orderDateFields() {
+      return ['createdAt', 'supervisorApprovedAt', 'marketManagerApprovedAt', 'financeApprovedAt', 'marketManagerRejectedAt', 'financeRejectedAt', 'returnedAt', 'returnResolvedAt', 'representativeFinanceJustificationAt', 'orderStaffReadyAt', 'marketManagerEditedAt', 'orderStaffEditedAt', 'reportsEditedAt', 'lastEditedAt', 'lastManualStatusChangeAt', 'financeExportedAt', 'exportedAt', 'invoicedAt', 'hiddenAt', 'lastPrintedAt', 'deletedAt', 'updatedAt', 'changedAt'];
+    }
+    function timestampIfChanged(field) {
+      return !orderDiff().hasAny([field]) || request.resource.data[field] is timestamp;
+    }
+    match /orderDateAdminConfig/{id} {
+      allow get: if id == 'enabled' && request.auth != null && resource.data.uid == request.auth.uid;
+      allow write: if false;
+    }
+    match /orders/{id} {
+      // Compatibility for existing order entry and workflow. Date-only corrections use the admin path.
+      allow read, create: if true;
+      allow update: if !orderDiff().hasAny(['createdAt']) && !orderDiff().hasOnly(orderDateFields());
+      allow update: if canCorrectDates()
+        && orderDiff().hasOnly(orderDateFields())
+        && timestampIfChanged('createdAt')
+        && timestampIfChanged('supervisorApprovedAt')
+        && timestampIfChanged('marketManagerApprovedAt')
+        && timestampIfChanged('financeApprovedAt')
+        && timestampIfChanged('marketManagerRejectedAt')
+        && timestampIfChanged('financeRejectedAt')
+        && timestampIfChanged('returnedAt')
+        && timestampIfChanged('returnResolvedAt')
+        && timestampIfChanged('representativeFinanceJustificationAt')
+        && timestampIfChanged('orderStaffReadyAt')
+        && timestampIfChanged('marketManagerEditedAt')
+        && timestampIfChanged('orderStaffEditedAt')
+        && timestampIfChanged('reportsEditedAt')
+        && timestampIfChanged('lastEditedAt')
+        && timestampIfChanged('lastManualStatusChangeAt')
+        && timestampIfChanged('financeExportedAt')
+        && timestampIfChanged('exportedAt')
+        && timestampIfChanged('invoicedAt')
+        && timestampIfChanged('hiddenAt')
+        && timestampIfChanged('lastPrintedAt')
+        && timestampIfChanged('deletedAt')
+        && timestampIfChanged('updatedAt')
+        && timestampIfChanged('changedAt');
+      allow delete: if canCorrectDates();
+    }
+    match /{top}/{remainder=**} {
+      allow read, write: if top != 'orders' && top != 'orderDateAdminConfig';
+    }
+  }
+}

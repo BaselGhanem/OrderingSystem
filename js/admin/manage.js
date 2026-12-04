@@ -1039,8 +1039,8 @@ export default `<!DOCTYPE html>
     }
   </style>
 <link rel="stylesheet" href="admin-responsive.css?v=20260911">
-<link rel="stylesheet" href="app-dialog.css?v=20261122_app_dialog_v1">
-<script src="js/app-dialog.js?v=20261122_app_dialog_v1"></script>
+<link rel="stylesheet" href="app-dialog.css?v=20261203_order_auth_v1">
+<script src="js/app-dialog.js?v=20261203_order_auth_v1"></script>
 </head>
 
 <body class="admin-embedded">
@@ -1240,12 +1240,14 @@ export default `<!DOCTYPE html>
       doc,
       getDoc,
       updateDoc,
-      deleteDoc,
       addDoc,
       writeBatch,
       serverTimestamp,
       arrayUnion
     } from "https://baselghanem.github.io/OrderingSystem/js/firestore-meter-lite.js?v=20261006_reads1";
+
+    import {createOrderAdministration} from "./js/order-date-admin-auth.js";
+    import {writeBatch as adminBatch, doc as adminDoc, collection as adminCollection, serverTimestamp as adminTimestamp} from "https://www.gstatic.com/firebasejs/12.19.0/firebase-firestore.js";
 
     const firebaseConfig = {
       apiKey: "AIzaSyDSTrX3Y-jF4k7lBS1AApVHHZXTGmWjk-g",
@@ -2384,21 +2386,27 @@ export default `<!DOCTYPE html>
 
     async function hardDeleteSelectedOrder() {
       if (!selectedOrderIdForDetails) return;
+      const orderId = selectedOrderIdForDetails;
       const order = allOrders.find(item => item.id === selectedOrderIdForDetails);
       if (!order) return;
       const confirmText = await window.DadDialog.prompt(\`هذا حذف نهائي من Firebase. اكتب DELETE للتأكيد:\`);
       if (confirmText !== \`DELETE\`) return;
       const reason = await window.DadDialog.prompt(\`اكتب سبب الحذف النهائي:\`) || \`\`;
       if (!reason.trim()) return showToast(\`سبب الحذف النهائي إجباري.\`, \`warning\`);
+      const password = await window.DadDialog.password(\`ادخل كلمة سر إدارة الطلبيات لتأكيد الحذف النهائي:\`);
+      if (!password) return;
+      const admin = createOrderAdministration(firebaseConfig);
       try {
-        await addDoc(collection(db, \`auditLogs\`), {
+        await admin.login(password);
+        const batch = adminBatch(admin.db);
+        batch.set(adminDoc(adminCollection(admin.db, \`auditLogs\`)), {
           action: \`hard_delete_order\`,
           by: ACTION_BY,
           role: \`audit_admin\`,
-          orderId: selectedOrderIdForDetails,
+          orderId,
           reason: reason.trim(),
           timestamp: new Date().toISOString(),
-          at: serverTimestamp(),
+          at: adminTimestamp(),
           orderSnapshot: {
             status: order.status || \`\`,
             workflowStage: order.workflowStage || \`\`,
@@ -2410,10 +2418,13 @@ export default `<!DOCTYPE html>
             createdAt: parseOrderDate(order)?.toISOString() || \`\`
           }
         });
-      } catch (error) {
-        console.warn(\`auditLogs write failed\`, error);
+        batch.delete(adminDoc(admin.db, \`orders\`, orderId));
+        await batch.commit();
+      } catch {
+        return showToast(\`تعذر الحذف. تأكد من كلمة السر وصلاحية الحساب وحاول مرة ثانية.\`, \`error\`);
+      } finally {
+        await admin.logout();
       }
-      await deleteDoc(doc(db, \`orders\`, selectedOrderIdForDetails));
       closeModal(\`detailsModal\`);
       showToast(\`تم حذف الطلبية نهائياً من Firebase.\`, \`success\`);
       selectedOrderIdForDetails = null;

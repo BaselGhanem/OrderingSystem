@@ -1,5 +1,5 @@
 const loaders = {
-    manage: () => import(`./admin/manage.js?v=20261122_app_dialog_v1`),
+    manage: () => import(`./admin/manage.js?v=20261203_order_auth_v1`),
     overview: () => import(`./admin/overview.js?v=20261122_app_dialog_v1`),
     assignments: () => import(`./admin/assignments.js?v=20260913_active_reps_v1`),
     areas: () => import(`./admin/areas.js?v=20260911`)
