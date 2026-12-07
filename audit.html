@@ -154,7 +154,7 @@ body[data-page="audit"] .audit-shell{width:min(1440px,calc(100% - 56px));margin:
 </div>
 <div class="audit-search-actions"><button class="audit-btn" id="searchAuditBtn" type="button"><i class="ph ph-magnifying-glass"></i> بحث</button><button class="audit-btn secondary" id="stopSearchAudit" type="button" hidden>ايقاف البحث</button><span id="searchHint" role="status">البحث ضمن الفترة المحددة · 25 نتيجة بالصفحة · اولوية للنسخة المحلية</span></div>
 </section>
-<link rel="stylesheet" href="audit-date-admin.css?v=20261207-month">
+<link rel="stylesheet" href="audit-date-admin.css?v=20261207-bulk">
 <details class="audit-filter-card" id="date-admin-panel">
 <summary class="audit-section-title"><i class="ph ph-calendar-check" aria-hidden="true"></i> تعديل تواريخ الطلبيات</summary>
 <div id="date-admin-controls" hidden>
@@ -167,6 +167,36 @@ body[data-page="audit"] .audit-shell{width:min(1440px,calc(100% - 56px));margin:
   </div>
   <div id="date-admin-results"></div>
   <button type="button" class="audit-btn secondary" id="date-admin-more" hidden>تابع البحث في الشهر</button>
+  <details id="date-bulk-panel" class="date-bulk-panel">
+    <summary><i class="ph ph-list-checks" aria-hidden="true"></i> مطابقة قائمة طلبيات</summary>
+    <p class="date-bulk-note">اختار شهر الطلبية فوق. الصق جدول الكود والقيمة أو افتح ملف من جهازك. الملف ما بينرفع.</p>
+    <label class="date-bulk-label" for="date-bulk-input">كود العميل وقيمة الطلبية</label>
+    <textarea id="date-bulk-input" rows="4" maxlength="256000" autocomplete="off" spellcheck="false" placeholder="code, value"></textarea>
+    <label class="date-bulk-label">فتح ملف من جهازك <input id="date-bulk-file" type="file" accept=".txt,.md,.csv,.tsv,text/plain,text/csv"></label>
+    <div class="date-bulk-toolbar">
+      <button id="date-bulk-scan" class="audit-btn" type="button">طابق من الكاش</button>
+      <button id="date-bulk-server" class="audit-btn secondary" type="button" hidden>استكمال من الخادم</button>
+      <select id="date-bulk-filter" aria-label="فلترة المطابقة" hidden>
+        <option value="all">كل الصفوف</option><option value="match">المطابقة</option><option value="review">تحتاج مراجعة</option><option value="ambiguous">أكثر من احتمال</option><option value="missing">غير موجودة</option>
+      </select>
+    </div>
+    <p id="date-bulk-status" role="status" aria-live="polite" class="date-bulk-note"></p>
+    <div id="date-bulk-results"></div>
+    <div class="date-bulk-toolbar date-bulk-footer">
+      <span id="date-bulk-count"></span>
+      <button id="date-bulk-select" class="audit-btn secondary" type="button" hidden>اختيار المطابق المؤكد</button>
+      <button id="date-bulk-preview" class="audit-btn secondary" type="button" disabled>معاينة نقل القائمة</button>
+      <button id="date-bulk-save" class="audit-btn" type="button" disabled>حفظ نقل القائمة</button>
+    </div>
+    <section id="date-bulk-summary" aria-label="معاينة القائمة" hidden></section>
+    <dialog id="date-bulk-review" aria-labelledby="date-bulk-review-title">
+      <header class="date-admin-detail-head"><h3 id="date-bulk-review-title"></h3><button id="date-bulk-review-close" class="date-admin-close" type="button" aria-label="إغلاق">×</button></header>
+      <p id="date-bulk-review-note" class="date-bulk-note"></p>
+      <div id="date-bulk-groups" class="date-bulk-toolbar"></div>
+      <div id="date-bulk-orders"></div>
+      <footer><button id="date-bulk-review-pick" class="audit-btn" type="button">اعتماد الاختيار</button></footer>
+    </dialog>
+  </details>
   <section id="date-admin-summary" aria-label="معاينة النقل" hidden></section>
   <div class="date-admin-footer">
     <span id="date-admin-selection">ما اخترت أي طلبية</span>
@@ -188,7 +218,7 @@ body[data-page="audit"] .audit-shell{width:min(1440px,calc(100% - 56px));margin:
 <script type="module">
 import {adminReady} from './js/order-admin-session.js?v=20261207-admin';
 await adminReady;
-await import('./js/audit-order-date-admin.js?v=20261207-admin');
+await import('./js/audit-order-date-admin.js?v=20261207-bulk');
 </script>
 <section class="audit-table-card">
 <div class="audit-section-head">

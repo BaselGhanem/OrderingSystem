@@ -1,4 +1,5 @@
 import {db} from './firebase.js';
+import {mountOrderBulk} from './audit-order-bulk-ui.js?v=20261207-bulk';
 import {adminReady,authorizeOrderDates as authorize,endAdminSession as logout} from './order-admin-session.js?v=20261207-admin';
 import {getDocsFromServer,runTransaction,collection,query,where,orderBy,startAfter,limit,Timestamp} from 'https://www.gstatic.com/firebasejs/12.19.0/firebase-firestore.js';
 import {parseDay,instantOf,localTime,signature,plan} from './audit-order-date-core.mjs';
@@ -239,5 +240,7 @@ function start(){
         clearRows();monthCache=null;
         msg('تم حفظ التواريخ لـ '+pending.affected.length+' طلبية. اضغط بحث لتحديث النتائج.');
     });
+    mountOrderBulk({db,authorize,monthBounds,orderTotal,customerName,customerCode,source,target,
+        getMonthCache:()=>monthCache,onSaved:()=>{clearRows();monthCache=null;}});
     updateActions();
 }

@@ -57,3 +57,29 @@
 #date-admin-more{margin-block:.3rem .6rem}
 .date-admin-order-day{color:var(--date-muted);font-size:.74rem;font-weight:500;margin-top:.2rem}
 @media(max-width:560px){.date-admin-toolbar .date-admin-pharmacy{grid-column:1/-1}}
+.date-bulk-panel{border:1px solid var(--date-line);background:var(--date-soft);border-radius:13px;padding:.8rem;margin-block:.75rem}
+.date-bulk-panel summary{font-size:.88rem;font-weight:750}
+.date-bulk-panel[open]>summary{margin-bottom:.6rem}
+.date-bulk-note{color:var(--date-muted);font-size:.84rem;margin:.45rem 0;line-height:1.55}
+.date-bulk-label{display:block;font-size:.8rem;font-weight:750;color:var(--date-muted);margin-block:.35rem}
+#date-bulk-input{display:block;box-sizing:border-box;width:100%;padding:.65rem;border:1px solid #ccdce4;border-radius:9px;direction:ltr;font:inherit;resize:vertical;background:#fff}
+#date-bulk-file{width:min(100%,22rem);font:inherit;font-size:.8rem}
+.date-bulk-toolbar{display:flex;flex-wrap:wrap;align-items:center;gap:.45rem;margin-block:.35rem}
+.date-bulk-footer{margin-top:.65rem}
+#date-bulk-count{color:var(--date-muted);font-size:.83rem;margin-inline-end:auto}
+#date-bulk-filter{height:42px;font:inherit;border:1px solid #c5d7df;border-radius:9px;background:white;max-width:100%}
+#date-bulk-results .date-admin-table-wrap{background:#fff}
+.date-bulk-badge{display:inline-block;border-radius:99px;padding:.22rem .6rem;background:#edf3f7;font-size:.78rem}
+.date-bulk-badge.is-match{background:#e4f6f2;color:#07635b}
+.date-bulk-badge.is-review,.date-bulk-badge.is-ambiguous{background:#fff2d9;color:#765000}
+#date-bulk-summary{background:#eff9f7;border:1px solid #aed4cf;border-radius:11px;padding:.7rem;margin-top:.55rem}
+#date-bulk-summary h3{margin:0;font-size:.98rem}
+#date-bulk-summary ul{max-height:11rem;overflow:auto}
+#date-bulk-review{box-sizing:border-box;width:min(680px,calc(100vw - 24px));max-height:calc(100dvh - 28px);padding:0;border:1px solid var(--date-line);border-radius:18px;color:var(--date-ink);background:#fff}
+#date-bulk-review::backdrop{background:#132a3e80}
+#date-bulk-review h3{margin:.3rem 0 0}
+#date-bulk-review-note,#date-bulk-groups,#date-bulk-orders,#date-bulk-review footer{padding:.4rem .8rem}
+.date-bulk-invoice{padding:.55rem 0;border-bottom:1px solid var(--date-line)}
+.date-bulk-invoice label{display:flex;align-items:center;gap:.6rem;flex-wrap:wrap;font-size:.88rem}
+.date-bulk-invoice label span{font-size:.8rem;color:var(--date-muted)}
+.date-bulk-invoice details{padding-inline-start:1.8rem;margin-top:.35rem}
