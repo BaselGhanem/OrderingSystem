@@ -2,7 +2,7 @@ import {db} from './firebase.js';
 import {mountOrderBulk} from './audit-order-bulk-ui.js?v=20261207-bulk';
 import {adminReady,authorizeOrderDates as authorize,endAdminSession as logout} from './order-admin-session.js?v=20261207-admin';
 import {getDocsFromServer,runTransaction,collection,query,where,orderBy,startAfter,limit,Timestamp} from 'https://www.gstatic.com/firebasejs/12.19.0/firebase-firestore.js';
-import {parseDay,instantOf,localTime,signature,plan} from './audit-order-date-core.mjs';
+import {parseDay,instantOf,localTime,signature,previewPlan,plan} from './audit-order-date-core.mjs';
 
 const PAGE_SIZE=125, PAGES_PER_SEARCH=5;
 const normalizeName=value=>String(value ?? '').normalize('NFKC')
@@ -211,16 +211,25 @@ function start(){
         clearPreview();
         const to=parseDay(target.value);
         if(!selected.size) throw Error('اختار الطلبيات اللي بدك تنقلها.');
-        const affected=[...selected].map(o=>({...o,next:plan(o.data,to)})).filter(o=>Object.keys(o.next).length);
+        const affected=[...selected].map(o=>({...o,preview:previewPlan(o.data,to)})).filter(o=>Object.keys(o.preview.changes).length);
         if(!affected.length) throw Error('ما في تواريخ تحتاج تعديل.');
         const summary=$('date-admin-summary'), list=node('ul');
         affected.forEach(o=>{
-            const line=node('li',customerName(o.data)+' · ');line.append(bidi(customerCode(o.data)));list.append(line);
+            const line=node('li',customerName(o.data)+' · ');line.append(bidi(customerCode(o.data)));
+            if(o.preview.clockMoves.length){
+                const adjusted=node('ul',undefined,'date-admin-clock-moves');
+                for(const move of o.preview.clockMoves){
+                    const info=node('li',move.label+': من ');
+                    info.append(bidi(move.from),document.createTextNode(' إلى '),bidi(move.to));adjusted.append(info);
+                }
+                line.append(adjusted);
+            }
+            list.append(line);
         });
         summary.replaceChildren(node('h3','نقل '+affected.length+' طلبية محددة إلى '+to),list);
         summary.hidden=false;
         shown={target:to,affected};
-        msg('الطلبيات غير المحددة بتضل زي ما هي. سجل التدقيق ورقم الفاتورة لا يتغيران.');
+        msg('أي ساعة احتجنا نعدّلها مبينة بالمعاينة. الطلبيات غير المحددة وسجل التدقيق ورقم الفاتورة ما بيتغيّروا.');
     });
     $('date-admin-save').onclick=()=>exclusive(async()=>{
         if(!shown)return;

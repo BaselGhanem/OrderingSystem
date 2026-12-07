@@ -43,25 +43,75 @@ function instantOf(day, time) {
     return matches[0];
 }
 const signature = data => JSON.stringify(FIELDS.map(k => data[k] == null ? null : [data[k].seconds,data[k].nanoseconds]));
-function plan(data, target) {
-    parseDay(target);
-    const changes={}, before=[], after=[];
-    for (const k of FIELDS) {
-        const v=data[k];
-        if (v==null && k!=='createdAt') continue;
-        if (!Number.isSafeInteger(v?.seconds) || !Number.isInteger(v?.nanoseconds) || v.nanoseconds<0 || v.nanoseconds>999999999) throw Error('إحدى الطلبيات تحتوي تاريخ غير مدعوم.');
-        const sec=instantOf(target, localTime(v.seconds).slice(11));
-        before.push([v.seconds,v.nanoseconds]); after.push([sec,v.nanoseconds]);
-        if (sec!==v.seconds) changes[k]=after.at(-1);
-    }
-    const cmp=(a,b)=>Math.sign(a[0]-b[0]||a[1]-b[1]);
-    for(let i=0;i<before.length;i++) for(let j=i+1;j<before.length;j++){
-        if(cmp(before[i],before[j])!==cmp(after[i],after[j])) throw Error('نقل أحد الطلبات لهذا اليوم يغيّر ترتيب الحركات أو يدمج وقت حركتين.');
-    }
-    return changes;
+const NANOS = 1_000_000_000;
+const cmpTime = (a,b)=>a.seconds-b.seconds||a.nanoseconds-b.nanoseconds;
+function clockLabel(seconds,nanos){
+    return localTime(seconds).slice(11)+(nanos?'.'+String(nanos).padStart(9,'0').replace(/0+$/,''):'');
 }
 
-return {parseDay,instantOf,localTime,signature,plan};
+// When clock times conflict after a same-day move, fit the original clock
+// readings to a monotone sequence, a second apart for distinct movements.
+// Weighted block averages minimize squared clock adjustments. Equal source
+// timestamps remain tied; Firestore's rounding cannot rejoin distinct events.
+function orderedClockTimes(groups, target) {
+    const start=instantOf(target,'00:00:00');
+    const end=instantOf(target,'23:59:59')+1;
+    const max=(end-start)*NANOS-1000-(groups.length-1)*NANOS;
+    if(max<0)throw Error('ما في وقت كافي لترتيب الحركات ضمن تاريخ النقل.');
+    const blocks=[];
+    for(let i=0;i<groups.length;i++){
+        const {seconds,nanoseconds}=groups[i].desired;
+        blocks.push({from:i,to:i,sum:(seconds-start-i)*NANOS+nanoseconds,count:1});
+        while(blocks.length>1){
+            const b=blocks.at(-1),a=blocks.at(-2);
+            if(a.sum/a.count<=b.sum/b.count)break;
+            blocks.splice(-2,2,{from:a.from,to:b.to,sum:a.sum+b.sum,count:a.count+b.count});
+        }
+    }
+    const placed=[];
+    for(const b of blocks){
+        const fitted=Math.max(0,Math.min(max,Math.round(b.sum/b.count/1000)*1000));
+        for(let i=b.from;i<=b.to;i++){
+            const ticks=fitted+i*NANOS;
+            placed[i]={seconds:start+Math.floor(ticks/NANOS),nanoseconds:ticks%NANOS};
+        }
+    }
+    return placed;
+}
+function previewPlan(data, target) {
+    parseDay(target);
+    const records=[];
+    for(const field of FIELDS){
+        const old=data[field];
+        if(old==null&&field!=='createdAt')continue;
+        if(!Number.isSafeInteger(old?.seconds)||!Number.isInteger(old?.nanoseconds)||old.nanoseconds<0||old.nanoseconds>=NANOS)throw Error('إحدى الطلبيات تحتوي تاريخ غير مدعوم.');
+        const clock=localTime(old.seconds).slice(11);
+        records.push({field,old,desired:{seconds:instantOf(target,clock),nanoseconds:old.nanoseconds}});
+    }
+    records.sort((a,b)=>cmpTime(a.old,b.old));
+    const groups=[];
+    for(const r of records){
+        const previous=groups.at(-1);
+        if(previous&&cmpTime(previous.old,r.old)===0)previous.records.push(r);
+        else groups.push({old:r.old,desired:r.desired,records:[r]});
+    }
+    const conflict=groups.some((g,i)=>i>0&&cmpTime(groups[i-1].desired,g.desired)>=0);
+    const placed=conflict?orderedClockTimes(groups,target):groups.map(g=>g.desired);
+    const changes={},clockMoves=[];
+    groups.forEach((group,i)=>{
+        const value=placed[i];
+        if(localTime(value.seconds).slice(0,10)!==target||(i&&cmpTime(placed[i-1],value)>=0))throw Error('تعذّر ترتيب الحركات كلها ضمن تاريخ النقل.');
+        for(const r of group.records){
+            if(cmpTime(r.old,value)!==0)changes[r.field]=[value.seconds,value.nanoseconds];
+            if(cmpTime(r.desired,value)!==0)clockMoves.push({field:r.field,label:FIELD_LABELS[r.field],
+                from:clockLabel(r.old.seconds,r.old.nanoseconds),to:clockLabel(value.seconds,value.nanoseconds)});
+        }
+    });
+    return {changes,clockMoves};
+}
+function plan(data,target){return previewPlan(data,target).changes;}
+
+return {parseDay,instantOf,localTime,signature,previewPlan,plan};
 })();
 const bulkMatch=(()=>{
 // The import is read-only. Match values in integer fils, not binary fractions.
@@ -212,7 +262,7 @@ return {parseBulkList,matchBulkList};
 })();
 const mountOrderBulk=(()=>{
 const {parseBulkList,matchBulkList}=bulkMatch;
-const {parseDay,localTime,signature,plan}=dateCore;
+const {parseDay,localTime,signature,previewPlan,plan}=dateCore;
 
 const statusLabels={match:'مطابقة واحدة',review:'تحتاج مراجعة',ambiguous:'أكثر من احتمال',missing:'غير موجود في النتائج'};
 const create=(tag,txt,cls)=>{const e=document.createElement(tag);if(txt!==undefined)e.textContent=txt;if(cls)e.className=cls;return e;};
@@ -421,8 +471,8 @@ function mountOrderBulk({db,authorize,monthBounds,orderTotal,customerName,custom
         for(const [i,ids] of st.picks){
             for(const id of ids){
                 const o=st.orders.get(id);
-                try{const changed=plan(o.data,to);if(!Object.keys(changed).length){skipped.push(o.code+' · بتاريخ النقل نفسه');continue;}
-                    orders.push(o);
+                try{const preview=previewPlan(o.data,to);if(!Object.keys(preview.changes).length){skipped.push(o.code+' · بتاريخ النقل نفسه');continue;}
+                    orders.push({...o,clockMoves:preview.clockMoves});
                 }catch(e){skipped.push(st.results[i].entry.code+' · '+e.message);}
             }
         }
@@ -431,7 +481,15 @@ function mountOrderBulk({db,authorize,monthBounds,orderTotal,customerName,custom
         summary.append(create('h3','نقل '+orders.length+' طلبية محددة إلى '+to));
         if(skipped.length)summary.append(create('p',skipped.length+' اختيار لن يتغير لتعارض في التواريخ أو لأنه على التاريخ المطلوب.'));
         const ul=create('ul');
-        for(const o of orders)ul.append(create('li',o.code+' · '+customerName(o.data)+' · '+day(o.data.createdAt)+' · '+amt(o.amount)));
+        for(const o of orders){
+            const line=create('li',o.code+' · '+customerName(o.data)+' · '+day(o.data.createdAt)+' · '+amt(o.amount));
+            if(o.clockMoves.length){
+                const changes=create('ul',undefined,'date-admin-clock-moves');
+                for(const m of o.clockMoves)changes.append(create('li',m.label+': من '+m.from+' إلى '+m.to));
+                line.append(changes);
+            }
+            ul.append(line);
+        }
         for(const reason of skipped)ul.append(create('li',reason));
         summary.append(ul);summary.hidden=false;
         preview={state:st,to,orders};
@@ -470,7 +528,7 @@ function mountOrderBulk({db,authorize,monthBounds,orderTotal,customerName,custom
 
 return mountOrderBulk;
 })();
-const {parseDay,instantOf,localTime,signature,plan}=dateCore;
+const {parseDay,instantOf,localTime,signature,previewPlan,plan}=dateCore;
 
 const PAGE_SIZE=125, PAGES_PER_SEARCH=5;
 const normalizeName=value=>String(value ?? '').normalize('NFKC')
@@ -680,16 +738,25 @@ function start(){
         clearPreview();
         const to=parseDay(target.value);
         if(!selected.size) throw Error('اختار الطلبيات اللي بدك تنقلها.');
-        const affected=[...selected].map(o=>({...o,next:plan(o.data,to)})).filter(o=>Object.keys(o.next).length);
+        const affected=[...selected].map(o=>({...o,preview:previewPlan(o.data,to)})).filter(o=>Object.keys(o.preview.changes).length);
         if(!affected.length) throw Error('ما في تواريخ تحتاج تعديل.');
         const summary=$('date-admin-summary'), list=node('ul');
         affected.forEach(o=>{
-            const line=node('li',customerName(o.data)+' · ');line.append(bidi(customerCode(o.data)));list.append(line);
+            const line=node('li',customerName(o.data)+' · ');line.append(bidi(customerCode(o.data)));
+            if(o.preview.clockMoves.length){
+                const adjusted=node('ul',undefined,'date-admin-clock-moves');
+                for(const move of o.preview.clockMoves){
+                    const info=node('li',move.label+': من ');
+                    info.append(bidi(move.from),document.createTextNode(' إلى '),bidi(move.to));adjusted.append(info);
+                }
+                line.append(adjusted);
+            }
+            list.append(line);
         });
         summary.replaceChildren(node('h3','نقل '+affected.length+' طلبية محددة إلى '+to),list);
         summary.hidden=false;
         shown={target:to,affected};
-        msg('الطلبيات غير المحددة بتضل زي ما هي. سجل التدقيق ورقم الفاتورة لا يتغيران.');
+        msg('أي ساعة احتجنا نعدّلها مبينة بالمعاينة. الطلبيات غير المحددة وسجل التدقيق ورقم الفاتورة ما بيتغيّروا.');
     });
     $('date-admin-save').onclick=()=>exclusive(async()=>{
         if(!shown)return;

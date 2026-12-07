@@ -1,5 +1,5 @@
 import {parseBulkList,matchBulkList} from './audit-order-bulk-match.mjs?v=20261207-bulk';
-import {parseDay,localTime,signature,plan} from './audit-order-date-core.mjs';
+import {parseDay,localTime,signature,previewPlan,plan} from './audit-order-date-core.mjs';
 import {collection,query,where,orderBy,startAfter,limit,getDocsFromCache,getDocsFromServer,runTransaction,Timestamp} from 'https://www.gstatic.com/firebasejs/12.19.0/firebase-firestore.js';
 
 const statusLabels={match:'مطابقة واحدة',review:'تحتاج مراجعة',ambiguous:'أكثر من احتمال',missing:'غير موجود في النتائج'};
@@ -209,8 +209,8 @@ export function mountOrderBulk({db,authorize,monthBounds,orderTotal,customerName
         for(const [i,ids] of st.picks){
             for(const id of ids){
                 const o=st.orders.get(id);
-                try{const changed=plan(o.data,to);if(!Object.keys(changed).length){skipped.push(o.code+' · بتاريخ النقل نفسه');continue;}
-                    orders.push(o);
+                try{const preview=previewPlan(o.data,to);if(!Object.keys(preview.changes).length){skipped.push(o.code+' · بتاريخ النقل نفسه');continue;}
+                    orders.push({...o,clockMoves:preview.clockMoves});
                 }catch(e){skipped.push(st.results[i].entry.code+' · '+e.message);}
             }
         }
@@ -219,7 +219,15 @@ export function mountOrderBulk({db,authorize,monthBounds,orderTotal,customerName
         summary.append(create('h3','نقل '+orders.length+' طلبية محددة إلى '+to));
         if(skipped.length)summary.append(create('p',skipped.length+' اختيار لن يتغير لتعارض في التواريخ أو لأنه على التاريخ المطلوب.'));
         const ul=create('ul');
-        for(const o of orders)ul.append(create('li',o.code+' · '+customerName(o.data)+' · '+day(o.data.createdAt)+' · '+amt(o.amount)));
+        for(const o of orders){
+            const line=create('li',o.code+' · '+customerName(o.data)+' · '+day(o.data.createdAt)+' · '+amt(o.amount));
+            if(o.clockMoves.length){
+                const changes=create('ul',undefined,'date-admin-clock-moves');
+                for(const m of o.clockMoves)changes.append(create('li',m.label+': من '+m.from+' إلى '+m.to));
+                line.append(changes);
+            }
+            ul.append(line);
+        }
         for(const reason of skipped)ul.append(create('li',reason));
         summary.append(ul);summary.hidden=false;
         preview={state:st,to,orders};

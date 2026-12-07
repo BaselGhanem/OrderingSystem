@@ -11,10 +11,10 @@ const bundle=[
 "import {db} from './firebase.js';",
 "import {adminReady,authorizeOrderDates as authorize,endAdminSession as logout} from './order-admin-session.js?v=20261207-admin';",
 "import {getDocsFromCache,getDocsFromServer,runTransaction,collection,query,where,orderBy,startAfter,limit,Timestamp} from 'https://www.gstatic.com/firebasejs/12.19.0/firebase-firestore.js';",
-'const dateCore=(()=>{\n'+body('js/audit-order-date-core.mjs')+'\nreturn {parseDay,instantOf,localTime,signature,plan};\n})();',
+'const dateCore=(()=>{\n'+body('js/audit-order-date-core.mjs')+'\nreturn {parseDay,instantOf,localTime,signature,previewPlan,plan};\n})();',
 'const bulkMatch=(()=>{\n'+body('js/audit-order-bulk-match.mjs')+'\nreturn {parseBulkList,matchBulkList};\n})();',
-'const mountOrderBulk=(()=>{\nconst {parseBulkList,matchBulkList}=bulkMatch;\nconst {parseDay,localTime,signature,plan}=dateCore;\n'+body('js/audit-order-bulk-ui.js')+'\nreturn mountOrderBulk;\n})();',
-'const {parseDay,instantOf,localTime,signature,plan}=dateCore;',
+'const mountOrderBulk=(()=>{\nconst {parseBulkList,matchBulkList}=bulkMatch;\nconst {parseDay,localTime,signature,previewPlan,plan}=dateCore;\n'+body('js/audit-order-bulk-ui.js')+'\nreturn mountOrderBulk;\n})();',
+'const {parseDay,instantOf,localTime,signature,previewPlan,plan}=dateCore;',
 main.replace(boot,'let mounted=false;\nexport function mountAuditOrderTools(){if(root&&!mounted){start();mounted=true;}}'),
 ].join('\n')+'\n';
 const target=new URL('js/audit-order-tools.bundle.js',root);

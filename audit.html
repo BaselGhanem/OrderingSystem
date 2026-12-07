@@ -222,7 +222,7 @@ import {adminReady} from './js/order-admin-session.js?v=20261207-admin';
 await adminReady;
 const auditToolRetry = document.getElementById('date-admin-load-retry');
 const auditToolError = document.getElementById('date-admin-load-error');
-const auditToolAsset = new URL('./js/audit-order-tools.bundle.js?v=20261207-resilient', import.meta.url);
+const auditToolAsset = new URL('./js/audit-order-tools.bundle.js?v=20261207-clock', import.meta.url);
 let auditToolLoading = false, auditToolAttempt = 0;
 async function loadAuditDateTool() {
     if (auditToolLoading) return;
