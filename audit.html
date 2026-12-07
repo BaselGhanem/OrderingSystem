@@ -137,32 +137,39 @@ body[data-page="audit"] .audit-shell{width:min(1440px,calc(100% - 56px));margin:
 </div>
 <div class="audit-search-actions"><button class="audit-btn" id="searchAuditBtn" type="button"><i class="ph ph-magnifying-glass"></i> بحث</button><button class="audit-btn secondary" id="stopSearchAudit" type="button" hidden>ايقاف البحث</button><span id="searchHint" role="status">البحث ضمن الفترة المحددة · 25 نتيجة بالصفحة · اولوية للنسخة المحلية</span></div>
 </section>
+<link rel="stylesheet" href="audit-date-admin.css?v=20261207-table">
 <details class="audit-filter-card" id="date-admin-panel">
-<summary class="audit-section-title">🔒 تعديل تواريخ الطلبيات</summary>
-<style>
-#date-admin-panel{margin-bottom:1rem}
-#date-admin-panel summary{cursor:pointer}
-#date-admin-panel form,#date-admin-controls{margin-top:1rem}
-#date-admin-results{max-height:18rem;overflow:auto;margin-block:.75rem}
-#date-admin-controls[hidden],#date-admin-auth[hidden]{display:none!important}
-.date-admin-row{display:block;padding:.55rem;border-bottom:1px solid #e2e8f0}
-#date-admin-message{white-space:pre-wrap;max-height:16rem;overflow:auto}
-</style>
+<summary class="audit-section-title"><i class="ph ph-calendar-check" aria-hidden="true"></i> تعديل تواريخ الطلبيات</summary>
 <form id="date-admin-auth">
   <button type="submit" class="audit-btn" dir="ltr">Authorize Google</button>
 </form>
 <div id="date-admin-controls" hidden>
-<label for="date-admin-source">اليوم الحالي</label> <input type="date" id="date-admin-source">
-<label for="date-admin-target">اليوم الجديد</label> <input type="date" id="date-admin-target">
-<button type="button" class="audit-btn secondary" id="date-admin-find">بحث</button>
-<button type="button" class="audit-btn ghost-dark" id="date-admin-logout">خروج</button>
-<div id="date-admin-results"></div>
-<button type="button" class="audit-btn secondary" id="date-admin-preview">معاينة</button>
-<button type="button" class="audit-btn" id="date-admin-save" disabled>حفظ</button>
+  <div class="date-admin-toolbar">
+    <label for="date-admin-source"><span>التاريخ الحالي</span><input type="date" id="date-admin-source"></label>
+    <label for="date-admin-target"><span>النقل إلى</span><input type="date" id="date-admin-target"></label>
+    <button type="button" class="audit-btn" id="date-admin-find"><i class="ph ph-magnifying-glass" aria-hidden="true"></i> بحث</button>
+    <button type="button" class="audit-btn secondary" id="date-admin-logout">خروج</button>
+  </div>
+  <div id="date-admin-results"></div>
+  <section id="date-admin-summary" aria-label="معاينة النقل" hidden></section>
+  <div class="date-admin-footer">
+    <span id="date-admin-selection">ما اخترت أي طلبية</span>
+    <button type="button" class="audit-btn secondary" id="date-admin-preview" disabled>معاينة النقل</button>
+    <button type="button" class="audit-btn" id="date-admin-save" disabled>حفظ النقل</button>
+  </div>
 </div>
 <p id="date-admin-message" role="status" aria-live="polite"></p>
+<dialog id="date-admin-details" aria-labelledby="date-admin-details-title">
+  <header class="date-admin-detail-head">
+    <div><div class="date-admin-kicker">أصناف الطلبية</div><h3 id="date-admin-details-title"></h3></div>
+    <button class="date-admin-close" type="button" id="date-admin-detail-close" aria-label="إغلاق التفاصيل"><i class="ph ph-x" aria-hidden="true"></i></button>
+  </header>
+  <div id="date-admin-detail-meta"></div>
+  <div id="date-admin-detail-body"></div>
+  <footer><button type="button" class="audit-btn secondary" id="date-admin-detail-select">اختيار للنقل</button></footer>
+</dialog>
 </details>
-<script type="module" src="js/audit-order-date-admin.js?v=20261207-google"></script>
+<script type="module" src="js/audit-order-date-admin.js?v=20261207-table"></script>
 <section class="audit-table-card">
 <div class="audit-section-head">
 <div class="audit-section-title">
