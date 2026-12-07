@@ -204,6 +204,8 @@ body[data-page="audit"] .audit-shell{width:min(1440px,calc(100% - 56px));margin:
     <button type="button" class="audit-btn" id="date-admin-save" disabled>حفظ النقل</button>
   </div>
 </div>
+<p id="date-admin-load-error" role="alert" hidden></p>
+<button type="button" class="audit-btn secondary" id="date-admin-load-retry" hidden>إعادة تحميل الأداة</button>
 <p id="date-admin-message" role="status" aria-live="polite"></p>
 <dialog id="date-admin-details" aria-labelledby="date-admin-details-title">
   <header class="date-admin-detail-head">
@@ -218,7 +220,32 @@ body[data-page="audit"] .audit-shell{width:min(1440px,calc(100% - 56px));margin:
 <script type="module">
 import {adminReady} from './js/order-admin-session.js?v=20261207-admin';
 await adminReady;
-await import('./js/audit-order-date-admin.js?v=20261207-bulk');
+const auditToolRetry = document.getElementById('date-admin-load-retry');
+const auditToolError = document.getElementById('date-admin-load-error');
+const auditToolAsset = new URL('./js/audit-order-tools.bundle.js?v=20261207-resilient', import.meta.url);
+let auditToolLoading = false, auditToolAttempt = 0;
+async function loadAuditDateTool() {
+    if (auditToolLoading) return;
+    auditToolLoading = true;
+    auditToolRetry.hidden = true;
+    auditToolError.hidden = true;
+    let tool;
+    for (let i = 0; i < 2 && !tool; i++) {
+        const url = new URL(auditToolAsset);
+        if (auditToolAttempt++) url.searchParams.set('retry', Date.now() + '-' + auditToolAttempt);
+        try { tool = await import(url.href); } catch { /* Retry a fresh URL, not a cached failed request. */ }
+    }
+    try {
+        if (!tool) throw Error('module unavailable');
+        tool.mountAuditOrderTools();
+    } catch {
+        auditToolError.textContent = 'تعذر تحميل أداة التواريخ. جرّب إعادة التحميل؛ ما تغيّرت أي طلبية.';
+        auditToolError.hidden = false;
+        auditToolRetry.hidden = false;
+    } finally { auditToolLoading = false; }
+}
+auditToolRetry.onclick = loadAuditDateTool;
+await loadAuditDateTool();
 </script>
 <section class="audit-table-card">
 <div class="audit-section-head">
