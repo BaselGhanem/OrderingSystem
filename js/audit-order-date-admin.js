@@ -1,5 +1,5 @@
 import {db as legacyDB} from './firebase.js';
-import {createOrderAdministration} from './order-date-admin-auth.js';
+import {createGoogleDateAdministration} from './order-date-google-auth.js?v=20261207';
 import {getDocsFromServer,runTransaction,collection,query,where,orderBy,limit,Timestamp} from 'https://www.gstatic.com/firebasejs/12.19.0/firebase-firestore.js';
 import {FIELD_LABELS,localTime,parseDay,instantOf,signature,plan} from './audit-order-date-core.mjs';
 
@@ -7,7 +7,7 @@ const root = document.getElementById('date-admin-panel');
 if (root) start();
 function start(){
     const $=id=>document.getElementById(id);
-    const {db,authorize,login,logout}=createOrderAdministration(legacyDB.app.options);
+    const {db,authorize,login,logout}=createGoogleDateAdministration(legacyDB.app.options);
     let rows=[], shown=null, busy=false;
     const msg=t=>{$('date-admin-message').textContent=t;};
     function clearPreview(){ shown=null; $('date-admin-save').disabled=true; }
@@ -18,10 +18,9 @@ function start(){
     }
     $('date-admin-auth').addEventListener('submit', e=>{
         e.preventDefault();
-        const input=$('date-admin-password'), password=input.value; input.value='';
         exclusive(async()=>{
-            msg('جاري التحقق…');
-            await login(password);
+            msg('جاري التحقق من حساب Google…');
+            await login();
             $('date-admin-auth').hidden=true; $('date-admin-controls').hidden=false; msg('تم الدخول.');
         });
     });
