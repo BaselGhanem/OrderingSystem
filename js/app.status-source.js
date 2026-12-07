@@ -394,7 +394,9 @@ const REGULAR_ORDER_TYPE = 'regular';
 const MIXED_ORDER_WARNING = 'يرجى إدخال طلبية منفصلة للأصناف المحجوزة/المقطوعة';
 
 let unsubMyOrders = null;
+let myOrdersSubscriptionKey = ``;
 let unsubManagerOrders = null;
+let managerOrdersSubscriptionKey = ``;
 let unsubAllOrders = null;
 let unsubReports = null;
 
@@ -2915,12 +2917,22 @@ async function loadMyOrders() {
     const tbody = getEl('myOrdersBody');
     if (!tbody) return;
     setDefaultMyOrdersFilters();
+    const subscriptionKey = JSON.stringify([currentRepId]);
+    if (unsubMyOrders && myOrdersSubscriptionKey === subscriptionKey) {
+        updateMyOrdersProductOptions();
+        renderFinanceRejectedOrders();
+        applyMyOrdersFilters();
+        return;
+    }
     tbody.innerHTML = '<tr><td colspan="8"><div class="skeleton" style="height:40px;width:100%;"></div></td></tr>';
     if (unsubMyOrders) unsubMyOrders();
+    unsubMyOrders = null;
+    myOrdersSubscriptionKey = subscriptionKey;
 
     try {
         const q = query(collection(db, "orders"), where("repId", "==", currentRepId));
-        unsubMyOrders = onSnapshot(q, (snap) => {
+        const stop = onSnapshot(q, (snap) => {
+            if (myOrdersSubscriptionKey !== subscriptionKey) return;
             let orders = [];
             snap.forEach(d => orders.push({ id: d.id, ...d.data() }));
             orders.sort((a,b) => (getOrderLastActionDate(b)?.getTime() || 0) - (getOrderLastActionDate(a)?.getTime() || 0));
@@ -2928,8 +2940,23 @@ async function loadMyOrders() {
             updateMyOrdersProductOptions();
             renderFinanceRejectedOrders();
             applyMyOrdersFilters();
-        }, () => showToast("خطأ في جلب البيانات.", "error"));
-    } catch(e) { showToast("خطأ في جلب البيانات.", "error"); }
+        }, () => {
+            if (myOrdersSubscriptionKey !== subscriptionKey) return;
+            unsubMyOrders = null;
+            myOrdersSubscriptionKey = ``;
+            showToast("خطأ في جلب البيانات.", "error");
+        });
+        unsubMyOrders = () => {
+            stop();
+            if (myOrdersSubscriptionKey === subscriptionKey) {
+                unsubMyOrders = null;
+                myOrdersSubscriptionKey = ``;
+            }
+        };
+    } catch(e) {
+        myOrdersSubscriptionKey = ``;
+        showToast("خطأ في جلب البيانات.", "error");
+    }
 }
 
 function getOrderProductNamesForFilter(order = {}) {
@@ -3500,19 +3527,26 @@ function renderAllOrdersPagination() {
 async function loadManagerOrders() {
     const tbody = document.getElementById('managerOrdersBody');
     if (!tbody) return;
+    const managerReps = Object.keys(repManagerMap).filter(rep => repManagerMap[rep] === currentManagerName);
+    const subscriptionKey = JSON.stringify([currentManagerName, [...managerReps].sort()]);
+    if (unsubManagerOrders && managerOrdersSubscriptionKey === subscriptionKey) {
+        applyManagerFilters();
+        return;
+    }
     tbody.innerHTML = '<tr><td colspan="7"><div class="skeleton" style="height:40px;width:100%;"></div></td></tr>';
-    
     if (unsubManagerOrders) unsubManagerOrders();
+    unsubManagerOrders = null;
+    managerOrdersSubscriptionKey = subscriptionKey;
 
     try {
-        const managerReps = Object.keys(repManagerMap).filter(rep => repManagerMap[rep] === currentManagerName);
         if (!managerReps.length) {
             managerOrdersData = [];
             applyManagerFilters();
             return;
         }
         const managerOrdersQuery = query(collection(db, "orders"), where("repName", "in", managerReps));
-        unsubManagerOrders = onSnapshot(managerOrdersQuery, (snap) => {
+        const stop = onSnapshot(managerOrdersQuery, (snap) => {
+            if (managerOrdersSubscriptionKey !== subscriptionKey) return;
             let allOrders = [];
             snap.forEach(d => {
                 const data = d.data();
@@ -3538,9 +3572,20 @@ async function loadManagerOrders() {
 
             applyManagerFilters(); 
         }, (e) => {
+            if (managerOrdersSubscriptionKey !== subscriptionKey) return;
+            unsubManagerOrders = null;
+            managerOrdersSubscriptionKey = ``;
             showToast("فشل في مزامنة بيانات الفريق", "error");
         });
+        unsubManagerOrders = () => {
+            stop();
+            if (managerOrdersSubscriptionKey === subscriptionKey) {
+                unsubManagerOrders = null;
+                managerOrdersSubscriptionKey = ``;
+            }
+        };
     } catch (e) {
+        managerOrdersSubscriptionKey = ``;
         showToast("فشل في مزامنة بيانات الفريق", "error");
     }
 }

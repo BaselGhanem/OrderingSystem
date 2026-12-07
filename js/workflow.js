@@ -173,9 +173,17 @@ try {
     const canonicalAllOrdersLoader = `async function refreshAllOrdersForStaffPaginated() {
     const loadToken = ++state.loadToken;
     try {
-        // Use the same full-collection read strategy as Audit Center. This avoids
-        // partial/realtime-listener transport failures causing orders to disappear.
-        const snap = await getDocs(collection(db, 'orders'));
+        // Read the selected history period; the live approval queue remains separate.
+        const constraints = [];
+        const from = $('filterDateFrom')?.value || '';
+        const to = $('filterDateTo')?.value || '';
+        if (from) constraints.push(where('createdAt', '>=', new Date(\`\${from}T00:00:00\`)));
+        if (to) {
+            const end = new Date(\`\${to}T00:00:00\`);
+            end.setDate(end.getDate() + 1);
+            constraints.push(where('createdAt', '<', end));
+        }
+        const snap = await getDocs(query(collection(db, 'orders'), ...constraints));
         if (loadToken !== state.loadToken) return state.orders;
 
         const allOrders = [];
@@ -199,12 +207,26 @@ try {
     const rep = ($('filterRepresentative')?.value || '').toLowerCase().trim();
     const product = ($('filterProduct')?.value || '').toLowerCase().trim();
     const statusMode = $('showHiddenMode')?.value || 'active';
+    if (!state.staffHistoryRangeInitialized && ['all', 'followup'].includes(statusMode)) {
+        state.staffHistoryRangeInitialized = true;
+        if (!$('filterDateFrom')?.value && !$('filterDateTo')?.value) {
+            if ($('filterDateFrom')) $('filterDateFrom').value = firstDayOfMonth();
+            if ($('filterDateTo')) $('filterDateTo').value = toDateInputValue(new Date());
+        }
+    }
     const requiredOwner = $('filterRequiredOwner')?.value || '';
     const orderType = $('filterOrderType')?.value || '';
     const from = $('filterDateFrom')?.value || '';
     const to = $('filterDateTo')?.value || '';
 
     const normalizedStatusMode = statusMode === 'all' ? 'followup' : statusMode;
+    const rangeKey = JSON.stringify([from, to]);
+    if (normalizedStatusMode === 'followup' && state.staffHistoryRangeKey !== rangeKey) {
+        state.loadToken++;
+        state.staffHistoryRangeKey = rangeKey;
+        state.allOrdersLoaded = false;
+        state.allOrdersLoading = false;
+    }
     if (normalizedStatusMode === 'followup' && !state.allOrdersLoaded) {
         ensureOrdersStaffAllLoaded();
         return;
