@@ -1017,23 +1017,13 @@ function subscribeOrders(onChange) {
 
 async function ensureOrdersStaffAllLoaded() {
     if (WORKFLOW_PAGE !== 'orders-staff' || state.allOrdersLoaded || state.allOrdersLoading) return;
-    const cached = readCache(ALL_ORDERS_CACHE_KEY);
-    if (cached && cached.length) {
-        state.loadToken++;
-        state.orders = sortOrders(cached);
-        state.allOrdersLoaded = true;
-        showDataModeNotice('تم عرض نسخة محلية للكل، ويتم تحديثها من Firebase بدون تعليق الصفحة.');
-        state.onOrdersChange?.();
-        state.allOrdersLoading = true;
-        refreshAllOrdersForStaffPaginated().finally(() => { state.allOrdersLoading = false; });
-        return;
-    }
     state.allOrdersLoading = true;
-    setLoadingRow('ordersStaffBody', 19, 'جاري تحميل كل الطلبيات من التخزين المحلي/Firebase...');
+    const rangeKey = state.staffHistoryRangeKey;
+    setLoadingRow('ordersStaffBody', 19, 'جاري تحميل طلبيات الفترة المختارة...');
     try {
         await refreshAllOrdersForStaffPaginated();
     } finally {
-        state.allOrdersLoading = false;
+        if (state.staffHistoryRangeKey === rangeKey) state.allOrdersLoading = false;
     }
 }
 
