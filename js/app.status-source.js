@@ -25,6 +25,7 @@ function bindExtraNoteMarker(row, noteSelector, nameCell) {
 import { ensureForecastBeforeOrder } from './forecast-store.js?v=20261102_monthly_append_v2';
 import { loadBonusConfiguration, attachBonusRow } from './regular-bonus.js?v=20261001_bonus1';
 import { db, collection, getDocs, query, where, addDoc, doc, updateDoc, getDoc, setDoc, onSnapshot } from './firebase.js';
+import { createOrderingReferenceStore } from './order-reference-cache.mjs?v=20261207-spark';
 
 // ==========================================
 // 🚀 1. نظام الإشعارات (Toasts)
@@ -2123,22 +2124,6 @@ getEl(`confirmOrderPharmacyBtn`)?.addEventListener(`click`, () => {
 });
 
 
-function scheduleLocalCacheWrite(key, timeKey, payload) {
-    const writeCache = () => {
-        try {
-            localStorage.setItem(key, JSON.stringify(payload));
-            localStorage.setItem(timeKey, Date.now().toString());
-        } catch (error) {
-            console.warn(`تعذر تحديث الكاش المحلي، وسيستمر النظام بالعمل من Firestore.`, error);
-        }
-    };
-    if (`requestIdleCallback` in window) {
-        window.requestIdleCallback(writeCache, { timeout: 1200 });
-    } else {
-        setTimeout(writeCache, 0);
-    }
-}
-
 function collectActiveRepKeysFromSnapshot(pharmaciesSnap) {
     const ids = new Set();
     const names = new Set();
@@ -2168,91 +2153,65 @@ function populateLoginRepresentativeSelect(repsData = []) {
     }
 }
 
+const orderReference = createOrderingReferenceStore({
+    getItem:key=>window.localStorage.getItem(key),
+    setItem:(key,value)=>window.localStorage.setItem(key,value)
+});
+
+const fromVerifiedServer = snap => snap.metadata?.fromCache === false && snap.metadata.hasPendingWrites !== true;
+
+function getActiveOrderingDirectory(){
+    return orderReference('directory',async()=>{
+        const [repsSnap,pharmaciesSnap]=await Promise.all([
+            getDocs(collection(db,'reps')),getDocs(collection(db,'pharmacies'))
+        ]);
+        const active=collectActiveRepKeysFromSnapshot(pharmaciesSnap);
+        const ids=new Set(active.ids),names=new Set(active.names);
+        const reps=[];
+        repsSnap.forEach(snap=>{
+            const data=snap.data()||{};
+            const repId=data.id??snap.id, repName=data.name;
+            if(typeof repName!=='string'||!(typeof repId==='string'||typeof repId==='number'))return;
+            if(ids.has(String(repId))||names.has(repName.trim().toLocaleLowerCase()))reps.push({id:String(repId),name:repName});
+        });
+        return {value:reps,verified:fromVerifiedServer(repsSnap)&&fromVerifiedServer(pharmaciesSnap)};
+    });
+}
+
+function getOrderingProducts(){
+    return orderReference('products',async()=>{
+        const snap=await getDocs(collection(db,'products')),products=[];
+        snap.forEach(row=>products.push({id:row.id,...row.data()}));
+        return {value:products,verified:fromVerifiedServer(snap)};
+    });
+}
+
+function discloseUnverifiedOrderingReference(...references){
+    if(references.some(r=>r.source==='unverified-local')){
+        showToast('تم عرض نسخة محلية من الدليل لأن الاتصال بالخادم لم يتأكد.','warning');
+    }
+}
+
 async function loadLoginInitialData() {
     normalizeLoginUrlAfterSwitch();
     if (repSelect) {
         repSelect.innerHTML = '<option value="">⏳ جاري تحميل البيانات...</option>';
         repSelect.disabled = true;
     }
-
-    const CACHE_KEY = 'dad_login_reps_cache_v1';
-    const CACHE_TIME_KEY = 'dad_login_reps_cache_time_v1';
-    const CACHE_EXPIRY = 24 * 60 * 60 * 1000;
-    const now = Date.now();
-    let repsData = [];
-    let activeRepIds = [];
-    let activeRepNames = [];
-    let loadedFromCache = false;
-
-    try {
-        const cached = localStorage.getItem(CACHE_KEY);
-        const cacheTime = Number(localStorage.getItem(CACHE_TIME_KEY) || 0);
-        if (cached && cacheTime && now - cacheTime < CACHE_EXPIRY) {
-            const parsed = JSON.parse(cached);
-            repsData = Array.isArray(parsed.reps) ? parsed.reps : [];
-            activeRepIds = Array.isArray(parsed.activeRepIds) ? parsed.activeRepIds : [];
-            activeRepNames = Array.isArray(parsed.activeRepNames) ? parsed.activeRepNames : [];
-            loadedFromCache = repsData.length > 0;
-        }
-    } catch (error) {
-        console.warn(`تعذر قراءة كاش الدخول، سيتم تحميل البيانات مباشرة.`, error);
-    }
-
-    if (!loadedFromCache) {
-        const [repsSnap, pharmaciesSnap] = await Promise.all([
-            getDocs(collection(db, `reps`)),
-            getDocs(collection(db, `pharmacies`))
-        ]);
-        repsSnap.forEach(docSnap => repsData.push({ id: docSnap.id, ...docSnap.data() }));
-        const active = collectActiveRepKeysFromSnapshot(pharmaciesSnap);
-        activeRepIds = active.ids;
-        activeRepNames = active.names;
-    }
-
-    const activeIdSet = new Set(activeRepIds.map(value => String(value || ``)));
-    const activeNameSet = new Set(activeRepNames.map(value => String(value || ``).trim().toLocaleLowerCase()));
-    repsData = repsData.filter(rep => {
-        const repNameKey = String(rep.name || ``).trim().toLocaleLowerCase();
-        return activeIdSet.has(String(rep.id || ``)) || activeNameSet.has(repNameKey);
-    });
-
-    populateLoginRepresentativeSelect(repsData);
-    if (!loadedFromCache) {
-        scheduleLocalCacheWrite(CACHE_KEY, CACHE_TIME_KEY, { reps: repsData, activeRepIds, activeRepNames });
-    }
+    const directory=await getActiveOrderingDirectory();
+    discloseUnverifiedOrderingReference(directory);
+    populateLoginRepresentativeSelect(directory.value);
     await bootstrapPage();
     if (repSelect) repSelect.disabled = false;
 }
 
 async function loadOrderInitialData() {
     try { await loadBonusConfiguration(); } catch (error) { console.error(`Bonus configuration unavailable`, error); }
-    // صفحة المندوب تحتاج قائمة الأصناف فقط عند تحميلها؛ الصيدليات تُجلب عند فتح زر FAB.
-    // تجنب تحميل كل المندوبين وكل الصيدليات هنا يقلل زمن فتح الصفحة وعمليات IndexedDB.
+    // الصيدليات تُجلب عند فتح زر الطلب، وليس عند تهيئة صفحة المندوب.
     await loadRepManagerAssignments();
-    const CACHE_KEY = 'dad_order_products_cache_v1';
-    const CACHE_TIME_KEY = 'dad_order_products_cache_time_v1';
-    const CACHE_EXPIRY = 24 * 60 * 60 * 1000;
-    const now = Date.now();
-    let prodsData = [];
-    let loadedFromCache = false;
-
-    try {
-        const cached = localStorage.getItem(CACHE_KEY);
-        const cacheTime = Number(localStorage.getItem(CACHE_TIME_KEY) || 0);
-        if (cached && cacheTime && now - cacheTime < CACHE_EXPIRY) {
-            const parsed = JSON.parse(cached);
-            prodsData = Array.isArray(parsed.products) ? parsed.products : [];
-            loadedFromCache = prodsData.length > 0;
-        }
-    } catch (error) {
-        console.warn(`تعذر قراءة كاش الأصناف، سيتم تحميلها مباشرة.`, error);
-    }
-
-    if (!loadedFromCache) {
-        const prodSnap = await getDocs(collection(db, `products`));
-        prodSnap.forEach(docSnap => prodsData.push({ id: docSnap.id, ...docSnap.data() }));
-        scheduleLocalCacheWrite(CACHE_KEY, CACHE_TIME_KEY, { products: prodsData });
-    }
+    const catalog=await getOrderingProducts();
+    const prodsData=catalog.value;
+    discloseUnverifiedOrderingReference(catalog);
 
     productsList = prodsData.map(prod => ({
         ...prod,
@@ -2273,51 +2232,9 @@ async function loadInitialData() {
             repSelect.disabled = true;
         }
 
-        const CACHE_KEY = 'dad_app_cache_20260625_report_logic_cache_fix1';
-        const CACHE_TIME_KEY = 'dad_app_cache_time_20260625_report_logic_cache_fix1';
-        const CACHE_EXPIRY = 24 * 60 * 60 * 1000;
-        const cachedDataStr = localStorage.getItem(CACHE_KEY);
-        const cacheTimeStr = localStorage.getItem(CACHE_TIME_KEY);
-        const now = new Date().getTime();
-        let repsData = [];
-        let prodsData = [];
-        let activeRepIds = [];
-        let activeRepNames = [];
-        let cacheNeedsWrite = false;
-
-        if (cachedDataStr && cacheTimeStr && (now - parseInt(cacheTimeStr, 10) < CACHE_EXPIRY)) {
-            const parsed = JSON.parse(cachedDataStr);
-            repsData = parsed.reps || [];
-            prodsData = parsed.products || [];
-            activeRepIds = parsed.activeRepIds || [];
-            activeRepNames = parsed.activeRepNames || [];
-            if (!activeRepIds.length && !activeRepNames.length) {
-                const pharmaciesSnap = await getDocs(collection(db, `pharmacies`));
-                const active = collectActiveRepKeysFromSnapshot(pharmaciesSnap);
-                activeRepIds = active.ids;
-                activeRepNames = active.names;
-                cacheNeedsWrite = true;
-            }
-        } else {
-            const [repsSnap, prodSnap, pharmaciesSnap] = await Promise.all([
-                getDocs(collection(db, `reps`)),
-                getDocs(collection(db, `products`)),
-                getDocs(collection(db, `pharmacies`))
-            ]);
-            repsSnap.forEach(d => repsData.push({ id: d.id, ...d.data() }));
-            prodSnap.forEach(d => prodsData.push({ id: d.id, ...d.data() }));
-            const active = collectActiveRepKeysFromSnapshot(pharmaciesSnap);
-            activeRepIds = active.ids;
-            activeRepNames = active.names;
-            cacheNeedsWrite = true;
-        }
-
-        const activeIdSet = new Set(activeRepIds);
-        const activeNameSet = new Set(activeRepNames.map(name => String(name || ``).trim().toLocaleLowerCase()));
-        repsData = repsData.filter(rep => {
-            const repNameKey = String(rep.name || ``).trim().toLocaleLowerCase();
-            return activeIdSet.has(String(rep.id || ``)) || activeNameSet.has(repNameKey);
-        });
+        const [directory,catalog]=await Promise.all([getActiveOrderingDirectory(),getOrderingProducts()]);
+        discloseUnverifiedOrderingReference(directory,catalog);
+        const repsData=directory.value,prodsData=catalog.value;
 
         const activeVisibleNames = new Set(repsData.map(rep => String(rep.name || ``).trim().toLocaleLowerCase()));
         repManagerMap = Object.fromEntries(
@@ -2325,15 +2242,6 @@ async function loadInitialData() {
                 activeVisibleNames.has(String(repName || ``).trim().toLocaleLowerCase()) || isOthersRepName(repName)
             )
         );
-
-        if (cacheNeedsWrite) {
-            scheduleLocalCacheWrite(CACHE_KEY, CACHE_TIME_KEY, {
-                reps: repsData,
-                products: prodsData,
-                activeRepIds,
-                activeRepNames
-            });
-        }
 
         if (repSelect) {
             repSelect.innerHTML = '<option value="">-- اختر المندوب --</option>';

@@ -1,4 +1,4 @@
-const sourceUrl = new URL(`./app.status-source.js?v=20261130_tracking_v1`, import.meta.url);
+const sourceUrl = new URL(`./app.status-source.js?v=20261207_spark_ref_cache`, import.meta.url);
 const firebaseUrl = new URL(`./firebase.js`, import.meta.url).href;
 
 const readyListeners = [];
