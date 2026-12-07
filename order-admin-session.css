@@ -1,0 +1,13 @@
+html[data-order-admin-locked] body > :not(#order-admin-auth-shell){display:none!important}
+#order-admin-auth-shell[hidden],#order-admin-session-chip[hidden]{display:none!important}
+#order-admin-auth-shell{box-sizing:border-box;min-height:100vh;min-height:100dvh;display:grid;place-items:center;padding:1.25rem;background:#f0f6f7;color:#163240;direction:rtl}
+#order-admin-auth-shell .order-admin-login-card{width:min(100%,420px);box-sizing:border-box;border:1px solid #d6e5ea;border-radius:24px;background:#fff;padding:2rem;text-align:center;box-shadow:0 16px 48px #25475d15}
+#order-admin-auth-shell h1{font-size:1.45rem;margin:.7rem 0 .4rem}
+#order-admin-auth-shell p{margin:.45rem 0;color:#536b78;line-height:1.65}
+#order-admin-auth-shell .order-admin-label{font-size:.78rem;font-weight:800;color:#007572}
+#order-admin-authorize{box-sizing:border-box;width:100%;margin-top:1rem;min-height:46px;border:0;border-radius:11px;background:#087975;color:white;font:inherit;font-weight:800;cursor:pointer}
+#order-admin-authorize:disabled{opacity:.58;cursor:progress}
+#order-admin-auth-message:empty{display:none}
+#order-admin-auth-shell a{display:inline-block;margin-top:.6rem;color:#246169}
+#order-admin-session-chip{display:flex;justify-content:end;align-items:center;gap:.5rem;padding:.55rem 1rem;color:#205951;background:#eef8f7;border-bottom:1px solid #d9e9e7;font-size:.8rem;direction:rtl}
+#order-admin-end-session{border:1px solid #a7c8c7;border-radius:7px;background:#fff;color:#205951;padding:.3rem .65rem;font:inherit;cursor:pointer}

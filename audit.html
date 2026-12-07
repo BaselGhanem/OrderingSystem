@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="ar" dir="rtl">
+<html data-order-admin-locked lang="ar" dir="rtl">
 <head>
 <link rel="icon" href="favicon.ico?v=20260720_audit_sort_v3">
 <meta charset="UTF-8">
@@ -41,8 +41,25 @@ body[data-page="audit"] .audit-shell{width:min(1440px,calc(100% - 56px));margin:
 <script src="js/install-app.js?v=20261122_global_install_v2" defer></script>
 <link rel="stylesheet" href="app-dialog.css?v=20261122_app_dialog_v1">
 <script src="js/app-dialog.js?v=20261122_app_dialog_v1"></script>
+<style>html[data-order-admin-locked] body > :not(#order-admin-auth-shell){display:none!important}</style>
+<link rel="stylesheet" href="order-admin-session.css?v=20261207-admin">
 </head>
-<body data-page="audit">
+<body data-page="audit"><div id="order-admin-auth-shell" lang="ar" dir="rtl">
+  <section class="order-admin-login-card">
+    <div class="order-admin-label">نظام الطلبيات · دخول خاص</div>
+    <h1>صفحات الأدمن</h1>
+    <p>ادخل بحساب Google المعتمد. تسجيل الموظفين ما تغيّر.</p>
+    <form id="order-admin-auth-form">
+      <button type="submit" id="order-admin-authorize" dir="ltr">Authorize Google</button>
+    </form>
+    <p id="order-admin-auth-message" role="status" aria-live="polite"></p>
+    <a href="login.html">رجوع لدخول الموظفين</a>
+    <noscript>فعّل JavaScript حتى تقدر تدخل.</noscript>
+  </section>
+</div>
+<div id="order-admin-session-chip" hidden><span>جلسة الأدمن</span><button type="button" id="order-admin-end-session">تسجيل الخروج</button></div>
+<script type="module" src="js/order-admin-session.js?v=20261207-admin"></script>
+
 <div class="offline-banner" id="offline-banner"><i class="ph ph-wifi-slash"></i> أنت الآن في وضع عدم الاتصال.</div>
 <div class="bg-shapes"><div class="shape shape-1"></div><div class="shape shape-2"></div></div>
 <main class="audit-shell">
@@ -140,9 +157,6 @@ body[data-page="audit"] .audit-shell{width:min(1440px,calc(100% - 56px));margin:
 <link rel="stylesheet" href="audit-date-admin.css?v=20261207-month">
 <details class="audit-filter-card" id="date-admin-panel">
 <summary class="audit-section-title"><i class="ph ph-calendar-check" aria-hidden="true"></i> تعديل تواريخ الطلبيات</summary>
-<form id="date-admin-auth">
-  <button type="submit" class="audit-btn" dir="ltr">Authorize Google</button>
-</form>
 <div id="date-admin-controls" hidden>
   <div class="date-admin-toolbar">
     <label for="date-admin-source"><span>شهر الطلبية</span><input type="month" id="date-admin-source" placeholder="2026-11"></label>
@@ -171,7 +185,11 @@ body[data-page="audit"] .audit-shell{width:min(1440px,calc(100% - 56px));margin:
   <footer><button type="button" class="audit-btn secondary" id="date-admin-detail-select">اختيار للنقل</button></footer>
 </dialog>
 </details>
-<script type="module" src="js/audit-order-date-admin.js?v=20261207-month"></script>
+<script type="module">
+import {adminReady} from './js/order-admin-session.js?v=20261207-admin';
+await adminReady;
+await import('./js/audit-order-date-admin.js?v=20261207-admin');
+</script>
 <section class="audit-table-card">
 <div class="audit-section-head">
 <div class="audit-section-title">
@@ -218,6 +236,8 @@ body[data-page="audit"] .audit-shell{width:min(1440px,calc(100% - 56px));margin:
 <div id="toast-container"></div>
 <script type="module">
 import { db, collection, getDocs, doc, updateDoc, query, where, orderBy, limit, startAfter, documentId } from './js/firebase.js';
+import {adminReady} from './js/order-admin-session.js?v=20261207-admin';
+await adminReady;
 const $ = id => document.getElementById(id);
 const state = {
 orders: [],

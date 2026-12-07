@@ -1,5 +1,5 @@
-import {db as legacyDB} from './firebase.js';
-import {createGoogleDateAdministration} from './order-date-google-auth.js?v=20261207';
+import {db} from './firebase.js';
+import {adminReady,authorizeOrderDates as authorize,endAdminSession as logout} from './order-admin-session.js?v=20261207-admin';
 import {getDocsFromServer,runTransaction,collection,query,where,orderBy,startAfter,limit,Timestamp} from 'https://www.gstatic.com/firebasejs/12.19.0/firebase-firestore.js';
 import {parseDay,instantOf,localTime,signature,plan} from './audit-order-date-core.mjs';
 
@@ -71,7 +71,6 @@ function cell(row,value,cl) {
 if (root) start();
 function start(){
     const $=id=>document.getElementById(id);
-    const {db,authorize,login,logout}=createGoogleDateAdministration(legacyDB.app.options);
     const dialog=$('date-admin-details'), source=$('date-admin-source'), target=$('date-admin-target'), pharmacy=$('date-admin-pharmacy'), more=$('date-admin-more');
     let rows=[], shown=null, busy=false, opened=null, returnFocus=null, monthCache=null, currentSearch=null;
     const selected=new Set();
@@ -134,16 +133,11 @@ function start(){
         if(!opened||busy)return;
         setSelected(opened,!selected.has(opened));dialog.close();
     };
-    $('date-admin-auth').addEventListener('submit', e=>{
-        e.preventDefault();exclusive(async()=>{
-            msg('جاري التحقق من حساب Google…');await login();
-            $('date-admin-auth').hidden=true;$('date-admin-controls').hidden=false;msg('');
-            source.focus();
-        });
+    adminReady.then(({canEditDates})=>{
+        $('date-admin-controls').hidden=!canEditDates;
+        if(!canEditDates)msg('صلاحية تعديل التواريخ غير مفعّلة حالياً.');
     });
-    $('date-admin-logout').onclick=()=>exclusive(async()=>{
-        await logout();clearRows();monthCache=null;$('date-admin-auth').hidden=false;$('date-admin-controls').hidden=true;msg('تم الخروج.');
-    });
+    $('date-admin-logout').onclick=()=>exclusive(logout);
     function appendMatches(search) {
         for(const snap of search.cache.docs){
             if(search.rendered.has(snap.id)) continue;

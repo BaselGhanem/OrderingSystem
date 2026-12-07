@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="ar" dir="rtl">
+<html data-order-admin-locked lang="ar" dir="rtl">
 <head>
     <link rel="icon" href="favicon.ico?v=20260629_audit_dynamic_notes_fix1">
     <meta charset="UTF-8">
@@ -610,8 +610,25 @@
 <script src="js/install-app.js?v=20261122_global_install_v2" defer></script>
 <link rel="stylesheet" href="app-dialog.css?v=20261122_app_dialog_v1">
 <script src="js/app-dialog.js?v=20261122_app_dialog_v1"></script>
+<style>html[data-order-admin-locked] body > :not(#order-admin-auth-shell){display:none!important}</style>
+<link rel="stylesheet" href="order-admin-session.css?v=20261207-admin">
 </head>
-<body>
+<body><div id="order-admin-auth-shell" lang="ar" dir="rtl">
+  <section class="order-admin-login-card">
+    <div class="order-admin-label">نظام الطلبيات · دخول خاص</div>
+    <h1>صفحات الأدمن</h1>
+    <p>ادخل بحساب Google المعتمد. تسجيل الموظفين ما تغيّر.</p>
+    <form id="order-admin-auth-form">
+      <button type="submit" id="order-admin-authorize" dir="ltr">Authorize Google</button>
+    </form>
+    <p id="order-admin-auth-message" role="status" aria-live="polite"></p>
+    <a href="login.html">رجوع لدخول الموظفين</a>
+    <noscript>فعّل JavaScript حتى تقدر تدخل.</noscript>
+  </section>
+</div>
+<div id="order-admin-session-chip" hidden><span>جلسة الأدمن</span><button type="button" id="order-admin-end-session">تسجيل الخروج</button></div>
+<script type="module" src="js/order-admin-session.js?v=20261207-admin"></script>
+
     <div class="bg-shapes"><div class="shape shape-1"></div><div class="shape shape-2"></div></div>
 
     <div class="settings-shell">
@@ -958,6 +975,8 @@
 
     <script type="module">
         import { db, collection, getDocs, deleteDoc, setDoc, doc, addDoc, updateDoc, getDoc, query, where, writeBatch } from './js/firebase.js';
+import {adminReady} from './js/order-admin-session.js?v=20261207-admin';
+await adminReady;
 
         const repManagerMap = {
             "مراد عمر": "محمد طوالبه", "مؤيد الزعبي": "محمد طوالبه", "محمد عبدربه": "محمد طوالبه",
@@ -2886,14 +2905,30 @@
         document.getElementById(`saveSupervisorTargetsBtn`).addEventListener(`click`, saveSupervisorTargets);
         document.getElementById(`supervisorTargetMonth`).addEventListener(`change`, loadSupervisorTargetsForSettings);
 
-        window.addEventListener('DOMContentLoaded', async () => {
-            await Promise.all([loadProducts(), loadRepsForSettings(), loadSupervisorTargetsForSettings(), loadRecentPharmacies()]);
-        });
+        const loadAdminSettings = () => Promise.all([loadProducts(), loadRepsForSettings(), loadSupervisorTargetsForSettings(), loadRecentPharmacies()]);
+        if(document.readyState==='loading')window.addEventListener('DOMContentLoaded',loadAdminSettings,{once:true});
+        else loadAdminSettings();
     </script>
-<script type="module" src="js/admin-hub.js?v=20261203_order_auth_v1"></script>
-<script type="module" src="js/pharmacy-search.js?v=20260923_force_v2"></script>
-<script type="module" src="js/regular-bonus-admin.js?v=20261001_review1"></script>
-<script type="module" src="js/forecast-admin.js?v=20261122_app_dialog_v1"></script>
+<script type="module">
+import {adminReady} from './js/order-admin-session.js?v=20261207-admin';
+await adminReady;
+await import('./js/admin-hub.js?v=20261203_order_auth_v1');
+</script>
+<script type="module">
+import {adminReady} from './js/order-admin-session.js?v=20261207-admin';
+await adminReady;
+await import('./js/pharmacy-search.js?v=20260923_force_v2');
+</script>
+<script type="module">
+import {adminReady} from './js/order-admin-session.js?v=20261207-admin';
+await adminReady;
+await import('./js/regular-bonus-admin.js?v=20261001_review1');
+</script>
+<script type="module">
+import {adminReady} from './js/order-admin-session.js?v=20261207-admin';
+await adminReady;
+await import('./js/forecast-admin.js?v=20261122_app_dialog_v1');
+</script>
 <a href="read-diagnostics.html" style="display:block;margin:20px;text-align:center;color:#099999;font-weight:bold">تشخيص قراءات Firestore</a>
 </body>
 </html>
