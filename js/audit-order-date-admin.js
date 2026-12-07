@@ -1,8 +1,20 @@
 import {db as legacyDB} from './firebase.js';
 import {createGoogleDateAdministration} from './order-date-google-auth.js?v=20261207';
-import {getDocsFromServer,runTransaction,collection,query,where,orderBy,limit,Timestamp} from 'https://www.gstatic.com/firebasejs/12.19.0/firebase-firestore.js';
-import {parseDay,instantOf,signature,plan} from './audit-order-date-core.mjs';
+import {getDocsFromServer,runTransaction,collection,query,where,orderBy,startAfter,limit,Timestamp} from 'https://www.gstatic.com/firebasejs/12.19.0/firebase-firestore.js';
+import {parseDay,instantOf,localTime,signature,plan} from './audit-order-date-core.mjs';
 
+const PAGE_SIZE=125, PAGES_PER_SEARCH=5;
+const normalizeName=value=>String(value ?? '').normalize('NFKC')
+    .replace(/[\u0610-\u061a\u064b-\u065f\u0670\u06d6-\u06ed\u0640]/g,'')
+    .replace(/[أإآٱ]/g,'ا').replace(/ى/g,'ي').replace(/ة/g,'ه')
+    .replace(/[^\p{L}\p{N}]+/gu,' ').trim().toLowerCase();
+function monthBounds(month){
+    if(!/^20\d{2}-(0[1-9]|1[0-2])$/.test(month))throw Error('اختار الشهر والسنة أولاً.');
+    const start=month+'-01', [year,mon]=month.split('-').map(Number);
+    const end=new Date(Date.UTC(year,mon,1)).toISOString().slice(0,10);
+    const endSeconds=end==='2100-01-01'?Date.parse('2099-12-31T21:00:00Z')/1000:instantOf(end,'00:00:00');
+    return [new Timestamp(instantOf(start,'00:00:00'),0),new Timestamp(endSeconds,0)];
+}
 const root = document.getElementById('date-admin-panel');
 const numberFormat = new Intl.NumberFormat('en-JO',{maximumFractionDigits:3});
 const moneyFormat = new Intl.NumberFormat('en-JO',{minimumFractionDigits:2,maximumFractionDigits:3});
@@ -60,19 +72,19 @@ if (root) start();
 function start(){
     const $=id=>document.getElementById(id);
     const {db,authorize,login,logout}=createGoogleDateAdministration(legacyDB.app.options);
-    const dialog=$('date-admin-details'), source=$('date-admin-source'), target=$('date-admin-target');
-    let rows=[], shown=null, busy=false, opened=null, returnFocus=null;
+    const dialog=$('date-admin-details'), source=$('date-admin-source'), target=$('date-admin-target'), pharmacy=$('date-admin-pharmacy'), more=$('date-admin-more');
+    let rows=[], shown=null, busy=false, opened=null, returnFocus=null, monthCache=null, currentSearch=null;
     const selected=new Set();
     const msg=t=>{$('date-admin-message').textContent=t;};
     function updateActions(){
         $('date-admin-selection').textContent=selected.size?'تم اختيار '+selected.size+' طلبية':'ما اخترت أي طلبية';
         $('date-admin-preview').disabled=busy||!selected.size||!target.value;
         $('date-admin-save').disabled=busy||!shown;
-        $('date-admin-find').disabled=busy;
+        $('date-admin-find').disabled=busy;more.disabled=busy;
         $('date-admin-logout').disabled=busy;
     }
     function clearPreview(){shown=null;$('date-admin-summary').hidden=true;$('date-admin-summary').replaceChildren();updateActions();}
-    function clearRows(){if(dialog.open)dialog.close();rows=[];selected.clear();$('date-admin-results').replaceChildren();clearPreview();}
+    function clearRows(){if(dialog.open)dialog.close();rows=[];selected.clear();currentSearch=null;more.hidden=true;$('date-admin-results').replaceChildren();clearPreview();}
     async function exclusive(fn){
         if(busy)return;
         busy=true;root.setAttribute('aria-busy','true');updateActions();
@@ -130,47 +142,80 @@ function start(){
         });
     });
     $('date-admin-logout').onclick=()=>exclusive(async()=>{
-        await logout();clearRows();$('date-admin-auth').hidden=false;$('date-admin-controls').hidden=true;msg('تم الخروج.');
+        await logout();clearRows();monthCache=null;$('date-admin-auth').hidden=false;$('date-admin-controls').hidden=true;msg('تم الخروج.');
     });
-    $('date-admin-find').onclick=()=>exclusive(async()=>{
-        clearRows();
-        const day=parseDay(source.value);
-        msg('جاري البحث عن الطلبيات…');
-        await authorize();
-        const next=new Date(Date.parse(day+'T00:00Z')+86400000).toISOString().slice(0,10);
-        const res=await getDocsFromServer(query(collection(db,'orders'),
-            where('createdAt','>=',new Timestamp(instantOf(day,'00:00:00'),0)),
-            where('createdAt','<',new Timestamp(instantOf(next,'00:00:00'),0)),orderBy('createdAt','asc'),limit(201)));
-        if(source.value!==day) return;
-        if(res.size>200) throw Error('اليوم يحتوي أكثر من 200 طلبية؛ لم يتم تحميل جزء منها لتفادي اختيار ناقص.');
-        if(!res.size){msg('ما في طلبيات بهذا التاريخ.');return;}
-        const {wrap,body}=table([['اختيار','date-admin-pick'],['كود العميل'],['اسم العميل'],['قيمة الطلبية'],['تفاصيل','date-admin-eye-cell']]);
-        rows=res.docs.map(s=>{
-            const data=s.data(), ref=s.ref;
-            const tr=body.insertRow(), check=node('input',undefined,'date-admin-check');check.type='checkbox';
+    function appendMatches(search) {
+        for(const snap of search.cache.docs){
+            if(search.rendered.has(snap.id)) continue;
+            const data=snap.data(),ref=snap.ref;
+            const name=normalizeName(customerName(data)),code=normalizeName(customerCode(data));
+            if(!search.terms.every(term=>name.includes(term)||code.includes(term)))continue;
+            search.rendered.add(snap.id);
+            if(!search.table){
+                search.table=table([['اختيار','date-admin-pick'],['كود العميل'],['اسم العميل'],['قيمة الطلبية'],['تفاصيل','date-admin-eye-cell']]);
+                $('date-admin-results').replaceChildren(search.table.wrap);
+            }
+            const tr=search.table.body.insertRow(),check=node('input',undefined,'date-admin-check');check.type='checkbox';
             check.setAttribute('aria-label','اختيار طلبية '+customerName(data));
             const entry={data,ref,tr,check};
             check.onchange=()=>setSelected(entry,check.checked);
-            cell(tr,check,'date-admin-pick');
-            cell(tr,bidi(customerCode(data),'date-admin-code'));
-            cell(tr,customerName(data),'date-admin-name');
-            cell(tr,money(orderTotal(data)),'date-admin-money');
+            cell(tr,check,'date-admin-pick');cell(tr,bidi(customerCode(data),'date-admin-code'));
+            const label=node('div',customerName(data),'date-admin-name');
+            if(Number.isFinite(data.createdAt?.seconds)){
+                const day=node('div',undefined,'date-admin-order-day');day.append(bidi(localTime(data.createdAt.seconds).slice(0,10)));label.append(day);
+            }
+            cell(tr,label);cell(tr,money(orderTotal(data)),'date-admin-money');
             const eye=node('button',undefined,'date-admin-eye');eye.type='button';
             eye.setAttribute('aria-label','عرض أصناف طلبية '+customerName(data));eye.title='عرض الأصناف';
             const icon=node('i',undefined,'ph ph-eye');icon.setAttribute('aria-hidden','true');eye.append(icon);
             eye.onclick=()=>showDetails(entry,eye);cell(tr,eye,'date-admin-eye-cell');
-            return entry;
-        });
-        $('date-admin-results').replaceChildren(wrap);
-        msg(res.size+' طلبية · اضغط العين لتراجع الأصناف قبل الاختيار.');
+            rows.push(entry);
+        }
+    }
+    async function scan(search){
+        const cache=search.cache, before=rows.length;
+        appendMatches(search);
+        if(!cache.done&&rows.length-before<20){
+            msg('جاري البحث داخل الشهر…');
+            await authorize();
+            for(let i=0;i<PAGES_PER_SEARCH&&!cache.done&&rows.length-before<20;i++){
+                if(currentSearch!==search)return;
+                const constraints=[where('createdAt','>=',cache.range[0]),where('createdAt','<',cache.range[1]),orderBy('createdAt','desc')];
+                if(cache.last)constraints.push(startAfter(cache.last));
+                const res=await getDocsFromServer(query(collection(db,'orders'),...constraints,limit(PAGE_SIZE)));
+                if(currentSearch!==search)return;
+                cache.docs.push(...res.docs);
+                if(res.size)cache.last=res.docs.at(-1);
+                cache.done=res.size<PAGE_SIZE;
+                appendMatches(search);
+                more.hidden=cache.done;
+            }
+        }
+        if(currentSearch!==search)return;
+        more.hidden=cache.done;
+        msg(rows.length
+            ? rows.length+' طلبية مطابقة.'+(cache.done?'':' اضغط تابع البحث إذا بدك تفحص بقية الشهر.')
+            : cache.done?'ما لقينا طلبيات مطابقة في هذا الشهر.':'لسه ما في مطابقة بالجزء المفحوص. تابع البحث في الشهر.');
+    }
+    $('date-admin-find').onclick=()=>exclusive(async()=>{
+        clearRows();
+        const month=source.value.trim(),name=normalizeName(pharmacy.value);
+        const range=monthBounds(month);
+        if(name&&name.replace(/ /g,'').length<2)throw Error('اكتب حرفين على الأقل من اسم الصيدلية.');
+        const cache=monthCache?.month===month?monthCache:{month,range,docs:[],last:null,done:false};
+        monthCache=cache;
+        currentSearch={cache,terms:name ? name.split(' ') : [],rendered:new Set(),table:null};
+        await scan(currentSearch);
     });
-    source.onchange=()=>{clearRows();msg('اضغط بحث لعرض طلبيات التاريخ الحالي.');};
+    more.onclick=()=>exclusive(async()=>{if(currentSearch)await scan(currentSearch);});
+    source.onchange=()=>{clearRows();monthCache=null;msg('اكتب اسم الصيدلية واضغط بحث.');};
+    pharmacy.oninput=()=>{if(currentSearch){clearRows();msg('اضغط بحث لتطبيق الاسم الجديد.');}};
+    pharmacy.addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();$('date-admin-find').click();}});
     target.onchange=clearPreview;
     $('date-admin-preview').onclick=()=>exclusive(async()=>{
         clearPreview();
         const to=parseDay(target.value);
         if(!selected.size) throw Error('اختار الطلبيات اللي بدك تنقلها.');
-        if(to===source.value) throw Error('اختار تاريخ نقل مختلف عن التاريخ الحالي.');
         const affected=[...selected].map(o=>({...o,next:plan(o.data,to)})).filter(o=>Object.keys(o.next).length);
         if(!affected.length) throw Error('ما في تواريخ تحتاج تعديل.');
         const summary=$('date-admin-summary'), list=node('ul');
@@ -197,7 +242,7 @@ function start(){
                 tx.update(s.ref,Object.fromEntries(Object.entries(values).map(([k,[sec,nano]])=>[k,new Timestamp(sec,nano)])));
             });
         });
-        clearRows();
+        clearRows();monthCache=null;
         msg('تم حفظ التواريخ لـ '+pending.affected.length+' طلبية. اضغط بحث لتحديث النتائج.');
     });
     updateActions();

@@ -5,7 +5,7 @@
 #date-admin-auth,#date-admin-controls{margin-top:1rem}
 .date-admin-toolbar{display:flex;flex-wrap:wrap;align-items:end;gap:.65rem;padding:.8rem;background:var(--date-soft);border:1px solid var(--date-line);border-radius:14px}
 .date-admin-toolbar label{display:grid;gap:.3rem;font-size:.83rem;font-weight:700;color:var(--date-muted)}
-#date-admin-panel .date-admin-toolbar input[type=date]{box-sizing:border-box;width:min(10.6rem,100%);min-width:0;height:42px;min-height:42px;padding:.4rem .6rem;border:1px solid #c5d7df;border-radius:9px;background:#fff;font:inherit;color:var(--date-ink)}
+#date-admin-panel .date-admin-toolbar :is(input[type=date],input[type=month]){box-sizing:border-box;width:min(10.6rem,100%);min-width:0;height:42px;min-height:42px;padding:.4rem .6rem;border:1px solid #c5d7df;border-radius:9px;background:#fff;font:inherit;color:var(--date-ink)}
 #date-admin-panel .audit-btn{min-height:42px;gap:.3rem}
 #date-admin-logout{margin-inline-start:auto}
 #date-admin-results:not(:empty){margin-block:.85rem}
@@ -43,7 +43,7 @@
 .date-admin-empty{color:var(--date-muted);padding:.8rem;background:var(--date-soft);border-radius:10px}
 @media(max-width:560px){
   .date-admin-toolbar{display:grid;grid-template-columns:1fr 1fr}
-  #date-admin-panel .date-admin-toolbar input[type=date]{width:100%}
+  #date-admin-panel .date-admin-toolbar :is(input[type=date],input[type=month]){width:100%}
   #date-admin-logout{margin-inline-start:0}
   .date-admin-table th,.date-admin-table td{padding:.48rem .35rem;font-size:.78rem}
   .date-admin-table th{white-space:normal}
@@ -51,3 +51,9 @@
   #date-admin-results .date-admin-code{max-width:6rem;white-space:normal;overflow-wrap:anywhere}
   #date-admin-detail-meta,#date-admin-detail-body{padding-inline:.65rem}
 }
+
+#date-admin-panel .date-admin-toolbar .date-admin-pharmacy{flex:1 1 13rem}
+#date-admin-panel .date-admin-toolbar input[type=search]{box-sizing:border-box;width:100%;min-width:0;height:42px;padding:.4rem .65rem;border:1px solid #c5d7df;border-radius:9px;background:#fff;font:inherit;color:var(--date-ink)}
+#date-admin-more{margin-block:.3rem .6rem}
+.date-admin-order-day{color:var(--date-muted);font-size:.74rem;font-weight:500;margin-top:.2rem}
+@media(max-width:560px){.date-admin-toolbar .date-admin-pharmacy{grid-column:1/-1}}

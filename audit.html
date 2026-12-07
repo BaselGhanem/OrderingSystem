@@ -137,7 +137,7 @@ body[data-page="audit"] .audit-shell{width:min(1440px,calc(100% - 56px));margin:
 </div>
 <div class="audit-search-actions"><button class="audit-btn" id="searchAuditBtn" type="button"><i class="ph ph-magnifying-glass"></i> بحث</button><button class="audit-btn secondary" id="stopSearchAudit" type="button" hidden>ايقاف البحث</button><span id="searchHint" role="status">البحث ضمن الفترة المحددة · 25 نتيجة بالصفحة · اولوية للنسخة المحلية</span></div>
 </section>
-<link rel="stylesheet" href="audit-date-admin.css?v=20261207-table">
+<link rel="stylesheet" href="audit-date-admin.css?v=20261207-month">
 <details class="audit-filter-card" id="date-admin-panel">
 <summary class="audit-section-title"><i class="ph ph-calendar-check" aria-hidden="true"></i> تعديل تواريخ الطلبيات</summary>
 <form id="date-admin-auth">
@@ -145,12 +145,14 @@ body[data-page="audit"] .audit-shell{width:min(1440px,calc(100% - 56px));margin:
 </form>
 <div id="date-admin-controls" hidden>
   <div class="date-admin-toolbar">
-    <label for="date-admin-source"><span>التاريخ الحالي</span><input type="date" id="date-admin-source"></label>
+    <label for="date-admin-source"><span>شهر الطلبية</span><input type="month" id="date-admin-source" placeholder="2026-11"></label>
+    <label class="date-admin-pharmacy"><span>اسم الصيدلية <small>(اختياري)</small></span><input type="search" id="date-admin-pharmacy" placeholder="اكتب جزء من اسم الصيدلية" maxlength="100" autocomplete="off"></label>
     <label for="date-admin-target"><span>النقل إلى</span><input type="date" id="date-admin-target"></label>
     <button type="button" class="audit-btn" id="date-admin-find"><i class="ph ph-magnifying-glass" aria-hidden="true"></i> بحث</button>
     <button type="button" class="audit-btn secondary" id="date-admin-logout">خروج</button>
   </div>
   <div id="date-admin-results"></div>
+  <button type="button" class="audit-btn secondary" id="date-admin-more" hidden>تابع البحث في الشهر</button>
   <section id="date-admin-summary" aria-label="معاينة النقل" hidden></section>
   <div class="date-admin-footer">
     <span id="date-admin-selection">ما اخترت أي طلبية</span>
@@ -169,7 +171,7 @@ body[data-page="audit"] .audit-shell{width:min(1440px,calc(100% - 56px));margin:
   <footer><button type="button" class="audit-btn secondary" id="date-admin-detail-select">اختيار للنقل</button></footer>
 </dialog>
 </details>
-<script type="module" src="js/audit-order-date-admin.js?v=20261207-table"></script>
+<script type="module" src="js/audit-order-date-admin.js?v=20261207-month"></script>
 <section class="audit-table-card">
 <div class="audit-section-head">
 <div class="audit-section-title">
