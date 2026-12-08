@@ -1,4 +1,4 @@
-const sourceUrl = new URL(`./workflow.status-source.js?v=20261208_staff_union2`, import.meta.url);
+const sourceUrl = new URL(`./workflow.status-source.js?v=20261208_staff_hotfix3`, import.meta.url);
 const firebaseUrl = new URL(`./firebase.js`, import.meta.url).href;
 
 const readyListeners = [];
@@ -33,7 +33,7 @@ try {
     const canTouchPattern = /function canOrdersStaffTouchOrder\(order = \{\}\) \{[\s\S]*?\n\}\n\nfunction buildExportEntry/;
     const ordersStaffDatePattern = /function getOrdersStaffFilterDate\(order = \{\}\) \{[\s\S]*?\n\}/;
     const defaultDatePattern = /function setDefaultDateFilters\(\) \{[\s\S]*?\n\}/;
-    const allOrdersLoaderPattern = /async function refreshAllOrdersForStaffPaginated\(\) \{[\s\S]*?\n\}\n\nfunction subscribeOrders/;
+    const allOrdersLoaderPattern = /async function refreshAllOrdersForStaffPaginated\(\) \{[\s\S]*?^\}/m;
     const staffFiltersPattern = /function applyOrdersStaffFilters\(\) \{[\s\S]*?\n\}\n\nfunction renderOrdersStaffRows/;
     const initOrdersStaffPattern = /function initOrdersStaff\(\) \{[\s\S]*?\n\}\n\nasync function boot/;
 
@@ -332,7 +332,7 @@ try {
     source = source.replace(canTouchPattern, `${canonicalCanTouch}\n\nfunction buildExportEntry`);
     source = source.replace(ordersStaffDatePattern, canonicalOrdersStaffDate);
     source = source.replace(defaultDatePattern, canonicalDefaultDateFilters);
-    source = source.replace(allOrdersLoaderPattern, `${canonicalAllOrdersLoader}\n\nfunction subscribeOrders`);
+    source = source.replace(allOrdersLoaderPattern, () => canonicalAllOrdersLoader);
     source = source.replace(staffFiltersPattern, `${canonicalStaffFilters}\n\nfunction renderOrdersStaffRows`);
     source = source.replace(initOrdersStaffPattern, `${canonicalInitOrdersStaff}\n\nasync function boot`);
 
