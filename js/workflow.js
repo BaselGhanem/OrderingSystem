@@ -1,4 +1,4 @@
-const sourceUrl = new URL(`./workflow.status-source.js?v=20261208_staff_union1`, import.meta.url);
+const sourceUrl = new URL(`./workflow.status-source.js?v=20261208_staff_union2`, import.meta.url);
 const firebaseUrl = new URL(`./firebase.js`, import.meta.url).href;
 
 const readyListeners = [];
@@ -186,9 +186,13 @@ try {
         const snap = await getDocs(query(collection(db, 'orders'), ...constraints));
         if (loadToken !== state.loadToken) return state.orders;
 
-        const allOrders = [];
-        snap.forEach(d => allOrders.push({ id: d.id, ...d.data() }));
-        state.orders = sortOrders(allOrders);
+        const history = new Map();
+        snap.forEach(d => history.set(d.id, { id: d.id, ...d.data() }));
+        state.staffHistoryById = history;
+        for (const id of state.staffDepartures.keys()) {
+            if (history.has(id) && !state.staffLiveById?.has(id)) refreshDepartedStaffOrder(id, history);
+        }
+        syncStaffOrderRows();
         state.allOrdersLoaded = true;
         state.lastRefreshAt = Date.now();
         writeCache(ALL_ORDERS_CACHE_KEY, state.orders);
@@ -224,6 +228,9 @@ try {
     if (normalizedStatusMode === 'followup' && state.staffHistoryRangeKey !== rangeKey) {
         state.loadToken++;
         state.staffHistoryRangeKey = rangeKey;
+        state.staffHistoryById = null;
+        state.staffDepartures.clear();
+        syncStaffOrderRows();
         state.allOrdersLoaded = false;
         state.allOrdersLoading = false;
     }
@@ -232,7 +239,10 @@ try {
         return;
     }
 
-    state.visibleOrders = state.orders.filter(order => {
+    const candidates = normalizedStatusMode !== 'followup' && state.staffLiveById
+        ? sortOrders(Array.from(state.staffLiveById.values()))
+        : state.orders;
+    state.visibleOrders = candidates.filter(order => {
         if (isOrderDeleted(order)) return false;
 
         const status = getPrimaryStatus(order);

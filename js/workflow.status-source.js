@@ -23,7 +23,7 @@ function bindExtraNoteMarker(row, noteSelector, nameCell) {
     update();
 }
 import { db, collection, getDocs, doc, getDoc, updateDoc, query, where, orderBy, limit, startAfter, documentId, onSnapshot } from './firebase.js';
-import { or } from "https://www.gstatic.com/firebasejs/12.19.0/firebase-firestore.js";
+import { getDocFromServer, or } from "https://www.gstatic.com/firebasejs/12.19.0/firebase-firestore.js";
 
 const COMPANY_LOGO_URL = 'https://www.dadgroup.com/wp-content/uploads/2023/11/uplift-dad-website-05.png';
 const WORKFLOW_PAGE = document.body?.dataset?.page || '';
@@ -73,7 +73,10 @@ const state = {
     lastRefreshAt: 0,
     loadToken: 0,
     suspendRender: false,
-    ordersStaffTab: 'approved'
+    ordersStaffTab: 'approved',
+    staffLiveById: null,
+    staffHistoryById: null,
+    staffDepartures: new Map()
 };
 
 const financePharmacyHistoryCache = new Map();
@@ -840,8 +843,17 @@ async function updateOrderWithAudit(orderId, updates, entry) {
     await updateDoc(ref, localUpdates);
     const index = state.orders.findIndex(order => order.id === orderId);
     if (index >= 0) state.orders[index] = { ...state.orders[index], ...localUpdates };
+    if (WORKFLOW_PAGE === 'orders-staff') {
+        for (const records of [state.staffLiveById, state.staffHistoryById]) {
+            if (records?.has(orderId)) records.set(orderId, { ...records.get(orderId), ...localUpdates });
+        }
+    }
     if (state.selectedOrder?.id === orderId) state.selectedOrder = { ...state.selectedOrder, ...localUpdates };
-    writeCache(state.allOrdersLoaded ? ALL_ORDERS_CACHE_KEY : PAGE_CACHE_KEY, state.orders);
+    if (WORKFLOW_PAGE === 'orders-staff' && state.staffLiveById) {
+        writeCache(PAGE_CACHE_KEY, Array.from(state.staffLiveById.values()));
+    } else {
+        writeCache(state.allOrdersLoaded ? ALL_ORDERS_CACHE_KEY : PAGE_CACHE_KEY, state.orders);
+    }
     if (!state.suspendRender) state.onOrdersChange?.();
     return true;
 }
@@ -971,11 +983,32 @@ async function refreshAllOrdersForStaffPaginated() {
     }
 }
 
+function syncStaffOrderRows() {
+    const merged = new Map(state.staffHistoryById || []);
+    for (const [id, order] of state.staffLiveById || []) merged.set(id, order);
+    state.orders = sortOrders(Array.from(merged.values()));
+}
+
+function refreshDepartedStaffOrder(id, history) {
+    const token = state.staffDepartures.get(id);
+    history.delete(id);
+    // A document removed from a query carries its previous values; read only
+    // that document if it was in the already-loaded history, not the archive.
+    getDocFromServer(doc(db, 'orders', id)).then(snapshot => {
+        if (state.staffHistoryById !== history || state.staffDepartures.get(id) !== token ||
+            state.staffLiveById?.has(id)) return;
+        if (snapshot.exists()) history.set(id, { id, ...snapshot.data() });
+        syncStaffOrderRows();
+        state.onOrdersChange?.();
+    }).catch(error => console.warn('Unable to refresh departed staff order.', error.code));
+}
+
 function subscribeOrders(onChange, useSeparateStaffQueries = false) {
     state.onOrdersChange = onChange;
     const cached = useSeparateStaffQueries ? null : readCache(PAGE_CACHE_KEY);
     if (cached) {
         state.orders = sortOrders(cached);
+        if (WORKFLOW_PAGE === 'orders-staff') state.staffLiveById = new Map(cached.map(order => [order.id, order]));
         showDataModeNotice('تم عرض نسخة مخزنة محليًا، ويتم تحديثها الآن من Firebase.');
         onChange();
     } else if (!useSeparateStaffQueries) {
@@ -1000,16 +1033,22 @@ function subscribeOrders(onChange, useSeparateStaffQueries = false) {
         const liveById = new Map();
         sourceMaps.forEach(map => map.forEach((order, id) => liveById.set(id, order)));
 
-        if (WORKFLOW_PAGE === 'orders-staff' && state.allOrdersLoaded) {
-            const merged = new Map(state.orders.map(order => [order.id, order]));
-            liveById.forEach((order, id) => merged.set(id, order));
-            state.orders = sortOrders(Array.from(merged.values()));
+        if (WORKFLOW_PAGE === 'orders-staff') {
+            const previous = state.staffLiveById;
+            state.staffLiveById = liveById;
+            for (const id of liveById.keys()) state.staffDepartures.delete(id);
+            for (const id of previous?.keys() || []) {
+                if (liveById.has(id) || (!state.allOrdersLoading && !state.staffHistoryById?.has(id))) continue;
+                state.staffDepartures.set(id, Symbol(id));
+                if (state.staffHistoryById?.has(id)) refreshDepartedStaffOrder(id, state.staffHistoryById);
+            }
+            syncStaffOrderRows();
         } else {
             state.orders = sortOrders(Array.from(liveById.values()));
         }
 
         state.lastRefreshAt = Date.now();
-        writeCache(PAGE_CACHE_KEY, state.orders);
+        writeCache(PAGE_CACHE_KEY, WORKFLOW_PAGE === 'orders-staff' ? Array.from(liveById.values()) : state.orders);
         showDataModeNotice(`مزامنة مباشرة: ${new Date().toLocaleTimeString('en-GB')} — ${state.orders.length} طلبية`);
         state.onOrdersChange?.();
     }, error => {
@@ -1020,7 +1059,7 @@ function subscribeOrders(onChange, useSeparateStaffQueries = false) {
             return;
         }
         console.warn(`Workflow realtime listener failed (${WORKFLOW_PAGE})`, error);
-        sourceMaps.set(sourceIndex, new Map());
+        if (WORKFLOW_PAGE !== 'orders-staff') sourceMaps.set(sourceIndex, new Map());
         showDataModeNotice('تعذر التحديث المباشر مؤقتًا؛ آخر بيانات مخزنة ما زالت ظاهرة.');
     }));
 
@@ -2311,7 +2350,13 @@ function isOrdersStaffExportEligible(order = {}) {
 async function exportOrders(orders) {
     if (orders.length === 0) return showToast('لا توجد طلبيات للتصدير.', 'warning');
     if (typeof XLSX === 'undefined') return showToast('مكتبة Excel غير محملة. أعد فتح الصفحة وحاول مرة أخرى.', 'error');
+    const fromApproved = state.ordersStaffTab === 'approved';
     await loadPharmacyAreas();
+    if (fromApproved && state.staffLiveById) {
+        orders = orders.map(order => state.staffLiveById.get(order.id))
+            .filter(order => order && isOrdersStaffExportEligible(order));
+        if (!orders.length) return showToast('الطلبيات المختارة لم تعد جاهزة للتصدير.', 'warning');
+    }
     const rows = orders.flatMap(orderToExportRows);
     if (rows.length === 0) return showToast('لا توجد أصناف قابلة للتصدير.', 'warning');
     const exportFileName = `orders_staff_${toDateInputValue(new Date())}.xlsx`;
@@ -2350,7 +2395,10 @@ async function exportOrders(orders) {
 إلغاء = إبقاؤها ظاهرة ضمن الطلبيات المفوترة.`);
     const action = hide ? 'orders_staff_invoiced_and_hidden_after_export' : 'orders_staff_invoiced_after_export';
     state.suspendRender = true;
-    const results = await Promise.allSettled(orders.map(order => {
+    const stillEligible = fromApproved && state.staffLiveById
+        ? orders.map(order => state.staffLiveById.get(order.id)).filter(order => order && isOrdersStaffExportEligible(order))
+        : orders;
+    const results = await Promise.allSettled(stillEligible.map(order => {
         const previousHistory = Array.isArray(order.exportHistory) ? order.exportHistory : [];
         const exportEntry = buildExportEntry('orders_staff_excel', 'Ziad/Zakaria', orders.length, hide, exportFileName);
         exportEntry.invoiced = true;
