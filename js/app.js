@@ -1,5 +1,4 @@
-const sourceUrl = new URL(`./app.status-source.js?v=20261207_spark_ref_cache`, import.meta.url);
-const firebaseUrl = new URL(`./firebase.js`, import.meta.url).href;
+const sourceUrl = new URL(`./app.status-source.js?v=20261208_loader_guard4`, import.meta.url);
 
 const readyListeners = [];
 const readyTargets = [document, window];
@@ -28,7 +27,7 @@ try {
     let source = await response.text();
     source = source.replaceAll(`https://www.gstatic.com/firebasejs/12.19.0/firebase-firestore.js`, new URL(`./firestore-meter.js?v=20261006_reads1`, import.meta.url).href);
     source = source.replace("'./regular-bonus.js?v=20261001_bonus1'", JSON.stringify(new URL(`./regular-bonus.js?v=20261122_app_dialog_v1`, import.meta.url).href));
-    const resolverPattern = /function getEffectiveOrderStatus\(order = \{\}\) \{[\s\S]*?\n\}/;
+    const resolverPattern = /function getEffectiveOrderStatus\(order = \{\}\) \{[\s\S]*?^\}(?=$)/m;
     const canonicalResolver = `function getEffectiveOrderStatus(order = {}) {
     const directStatus = order.status || order.orderStatus || order.workflowStatus || '';
     const stage = String(order.workflowStage || '').trim();
@@ -72,7 +71,7 @@ try {
     return rawStatus;
 }`;
 
-    const supervisorDeletePattern = /function canCurrentSupervisorDeleteOrder\(order = \{\}\) \{[\s\S]*?\n\}/;
+    const supervisorDeletePattern = /function canCurrentSupervisorDeleteOrder\(order = \{\}\) \{[\s\S]*?^\}(?=$)/m;
     const supervisorDeleteResolver = `function canCurrentSupervisorDeleteOrder(order = {}) {
     const status = getEffectiveOrderStatus(order) || 'pending_supervisor_approval';
     if (isDeletedOrderStatus(status)) return false;
@@ -98,14 +97,13 @@ try {
         throw new Error(`Supervisor delete permission resolver was not found in application source.`);
     }
 
-    source = source.replace(resolverPattern, canonicalResolver);
+    source = source.replace(resolverPattern, () => canonicalResolver);
     // The loaded application runs from a blob URL, where relative imports are invalid.
     // Resolve every local static import against its original source URL, including new version tags.
     source = source.replace(/\bfrom\s+(['"])(\.\/[^'"]+)\1/g, (_match, _quote, relativePath) =>
         `from ${JSON.stringify(new URL(relativePath, sourceUrl).href)}`
     );
-    source = source.replace(supervisorDeletePattern, supervisorDeleteResolver);
-    source = source.replace(/from\s+(['"])\.\/firebase\.js\1/, `from ${JSON.stringify(firebaseUrl)}`);
+    source = source.replace(supervisorDeletePattern, () => supervisorDeleteResolver);
     source = source.replace(
         `deleted_by_orders_staff: 'محذوفة من فريق المعالجة'`,
         `deleted_by_orders_staff: 'محذوفة من قسم الطلبيات'`

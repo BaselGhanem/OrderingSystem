@@ -1,5 +1,4 @@
-const sourceUrl = new URL(`./workflow.status-source.js?v=20261208_staff_hotfix3`, import.meta.url);
-const firebaseUrl = new URL(`./firebase.js`, import.meta.url).href;
+const sourceUrl = new URL(`./workflow.status-source.js?v=20261208_loader_guard4`, import.meta.url);
 
 const readyListeners = [];
 const readyTargets = [document, window];
@@ -26,16 +25,17 @@ try {
     let source = await response.text();
     source = source.replaceAll(`https://www.gstatic.com/firebasejs/12.19.0/firebase-firestore.js`, new URL(`./firestore-meter.js?v=20261007_staff_load1`, import.meta.url).href);
 
-    const rawResolverPattern = /function getRawPrimaryStatus\(order = \{\}\) \{[\s\S]*?\n\}/;
-    const primaryResolverPattern = /function getPrimaryStatus\(order = \{\}\) \{[\s\S]*?\n\}/;
-    const deletedResolverPattern = /function isOrderDeleted\(order = \{\}\) \{[\s\S]*?\n\}\n\nfunction orderHasAuditAction/;
-    const followUpPattern = /function getWorkflowFollowUp\(order = \{\}\) \{[\s\S]*?\n\}\n+\s*function historyDate/;
-    const canTouchPattern = /function canOrdersStaffTouchOrder\(order = \{\}\) \{[\s\S]*?\n\}\n\nfunction buildExportEntry/;
-    const ordersStaffDatePattern = /function getOrdersStaffFilterDate\(order = \{\}\) \{[\s\S]*?\n\}/;
-    const defaultDatePattern = /function setDefaultDateFilters\(\) \{[\s\S]*?\n\}/;
-    const allOrdersLoaderPattern = /async function refreshAllOrdersForStaffPaginated\(\) \{[\s\S]*?^\}/m;
-    const staffFiltersPattern = /function applyOrdersStaffFilters\(\) \{[\s\S]*?\n\}\n\nfunction renderOrdersStaffRows/;
-    const initOrdersStaffPattern = /function initOrdersStaff\(\) \{[\s\S]*?\n\}\n\nasync function boot/;
+    // Match only the named function; adjacent declarations must survive.
+    const rawResolverPattern = /function getRawPrimaryStatus\(order = \{\}\) \{[\s\S]*?^\}(?=$)/m;
+    const primaryResolverPattern = /function getPrimaryStatus\(order = \{\}\) \{[\s\S]*?^\}(?=$)/m;
+    const deletedResolverPattern = /function isOrderDeleted\(order = \{\}\) \{[\s\S]*?^\}(?=$)/m;
+    const followUpPattern = /function getWorkflowFollowUp\(order = \{\}\) \{[\s\S]*?^\}(?=$)/m;
+    const canTouchPattern = /function canOrdersStaffTouchOrder\(order = \{\}\) \{[\s\S]*?^\}(?=$)/m;
+    const ordersStaffDatePattern = /function getOrdersStaffFilterDate\(order = \{\}\) \{[\s\S]*?^\}(?=$)/m;
+    const defaultDatePattern = /function setDefaultDateFilters\(\) \{[\s\S]*?^\}(?=$)/m;
+    const allOrdersLoaderPattern = /async function refreshAllOrdersForStaffPaginated\(\) \{[\s\S]*?^\}(?=$)/m;
+    const staffFiltersPattern = /function applyOrdersStaffFilters\(\) \{[\s\S]*?^\}(?=$)/m;
+    const initOrdersStaffPattern = /function initOrdersStaff\(\) \{[\s\S]*?^\}(?=$)/m;
 
     const canonicalRawResolver = `function getRawPrimaryStatus(order = {}) {
     const directStatus = order.status || order.orderStatus || order.workflowStatus || '';
@@ -325,16 +325,16 @@ try {
         throw new Error(`Required Orders Staff workflow resolver was not found in workflow source.`);
     }
 
-    source = source.replace(rawResolverPattern, canonicalRawResolver);
-    source = source.replace(primaryResolverPattern, canonicalPrimaryResolver);
-    source = source.replace(deletedResolverPattern, `${canonicalDeletedResolver}\n\nfunction orderHasAuditAction`);
-    source = source.replace(followUpPattern, `${canonicalFollowUp}\n\nfunction historyDate`);
-    source = source.replace(canTouchPattern, `${canonicalCanTouch}\n\nfunction buildExportEntry`);
-    source = source.replace(ordersStaffDatePattern, canonicalOrdersStaffDate);
-    source = source.replace(defaultDatePattern, canonicalDefaultDateFilters);
+    source = source.replace(rawResolverPattern, () => canonicalRawResolver);
+    source = source.replace(primaryResolverPattern, () => canonicalPrimaryResolver);
+    source = source.replace(deletedResolverPattern, () => canonicalDeletedResolver);
+    source = source.replace(followUpPattern, () => canonicalFollowUp);
+    source = source.replace(canTouchPattern, () => canonicalCanTouch);
+    source = source.replace(ordersStaffDatePattern, () => canonicalOrdersStaffDate);
+    source = source.replace(defaultDatePattern, () => canonicalDefaultDateFilters);
     source = source.replace(allOrdersLoaderPattern, () => canonicalAllOrdersLoader);
-    source = source.replace(staffFiltersPattern, `${canonicalStaffFilters}\n\nfunction renderOrdersStaffRows`);
-    source = source.replace(initOrdersStaffPattern, `${canonicalInitOrdersStaff}\n\nasync function boot`);
+    source = source.replace(staffFiltersPattern, () => canonicalStaffFilters);
+    source = source.replace(initOrdersStaffPattern, () => canonicalInitOrdersStaff);
 
     source = source.replace(
         `const WORKFLOW_CACHE_VERSION = '20260630_orders_staff_export_columns_finance_note_fix1';`,
@@ -348,7 +348,9 @@ try {
         `orderStaffStatus: 'orders_staff_pending',\n        hiddenByOrderStaff: false,\n        hiddenAt: null,\n        isInvoiced: false,\n        invoicedAt: null,\n        invoicedBy: '',\n        isDeleted: false,\n        deleted: false,\n        deletedAt: null`
     );
 
-    source = source.replace(/from\s+(['"])\.\/firebase\.js\1/, `from ${JSON.stringify(firebaseUrl)}`);
+    source = source.replace(/\bfrom\s+(['"])(\.\/[^'"]+)\1/g, (_match, _quote, relativePath) =>
+        `from ${JSON.stringify(new URL(relativePath, sourceUrl).href)}`
+    );
     source = source.replace(
         `deleted_by_orders_staff: 'محذوفة من فريق المعالجة'`,
         `deleted_by_orders_staff: 'محذوفة من قسم الطلبيات'`
