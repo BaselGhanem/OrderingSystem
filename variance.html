@@ -44,13 +44,30 @@ const localDay = d=>[d.getFullYear(),String(d.getMonth()+1).padStart(2,'0'),Stri
 const now=new Date();const dtLocal=d=>localDay(d)+'T'+[String(d.getHours()).padStart(2,'0'),String(d.getMinutes()).padStart(2,'0')].join(':');$('historicalTo').value=dtLocal(now);$('historicalFrom').value=dtLocal(new Date(now.getTime()-86400000));$('from').value=localDay(new Date(now.getFullYear(),now.getMonth(),1));$('to').value=localDay(now);
 let orders=[], actual=[], comparison=[], dataReady=false;
 const storageKey=()=>['variance-v1',$('rep').value,$('from').value,$('to').value].join(':');
-const readSnapshots=()=>{try{return JSON.parse(localStorage.getItem(storageKey())||'[]')}catch{return []}};
+function readSnapshots(){
+    try {
+        const snapshots=JSON.parse(localStorage.getItem(storageKey())||'[]');
+        if(!Array.isArray(snapshots))return [];
+        return snapshots.filter(snapshot=>snapshot && Array.isArray(snapshot.orders) &&
+            snapshot.orders.every(order=>order && typeof order.id==='string' && Number.isFinite(order.value)));
+    } catch { return []; }
+}
 const setState=(message,error=false)=>{$('state').textContent=message;$('state').style.background=error?'#fff0ed':'#edf4f5'};
 const visible=o=>!['deleted_by_market_manager','deleted_by_supervisor','deleted_by_orders_staff','deleted_by_reports'].includes(o.status||o.orderStatus||'');
 const within=o=>{let d=date(o.createdAt||o.updatedAt);let s=localDay(d);return !isNaN(d)&&s>=$('from').value&&s<=$('to').value};
-const normalize=o=>({id:o.id,pharmacy:o.pharmacyName||'-',value:n(o.grandTotal),status:o.status||'',updated:date(o.updatedAt||o.createdAt).toISOString(),audit:Array.isArray(o.auditTrail)?o.auditTrail:[]});
+function validOrderIso(...values){
+    for(const value of values){
+        if(value==null || value==='')continue;
+        try {
+            const parsed=date(value);
+            if(Number.isFinite(parsed?.getTime?.()))return parsed.toISOString();
+        } catch { /* A legacy invalid value must not stop the entire report. */ }
+    }
+    return '';
+}
+const orderAuditEvents=o=>Array.isArray(o.auditTrail)?o.auditTrail.filter(e=>e && typeof e==='object'):[];
+const normalize=o=>({id:o.id,pharmacy:o.pharmacyName||'-',value:n(o.grandTotal),status:o.status||'',updated:validOrderIso(o.updatedAt,o.createdAt),audit:orderAuditEvents(o)});
 function refreshBaseline(){let b=$('baseline');b.innerHTML='<option value="">اختر لقطة</option>';readSnapshots().forEach((x,i)=>{let o=document.createElement('option');o.value=String(i);o.textContent=x.savedAt+' | '+x.orders.length+' طلبية | '+money(x.orders.reduce((s,v)=>s+v.value,0));b.append(o)})}
-function refreshReps(){let list=[...new Map(orders.map(o=>[String(o.repId||o.repName||''),o.repName||o.repId])).entries()].filter(([id])=>id).sort((a,b)=>String(a[1]).localeCompare(String(b[1]),'ar'));$('rep').innerHTML='<option value="">اختر المندوب</option>';for(const [id,name] of list){const option=document.createElement('option');option.value=id;option.textContent=name;$('rep').append(option)}if(userRep){let chosen=list.find(([id])=>id===userRep);if(chosen)$('rep').value=userRep} else if(userName){let chosen=list.find(([,name])=>name===userName);if(chosen)$('rep').value=chosen[0]}}
 async function load(){
 $('load').disabled=true;setState('جاري قراءة الطلبات من Firestore...');
 try{
@@ -99,7 +116,7 @@ return null;
 function forensic(expectedDelta){
 const from=new Date($('historicalFrom').value),to=new Date($('historicalTo').value),el=$('forensic');
 if(isNaN(from.getTime())||isNaN(to.getTime())||from>=to){el.innerHTML='<div class="notice">حدد وقتين صحيحين، وقت القراءة السابقة يجب ان يسبق الوقت الحالي</div>';return}
-const inPeriod=orders.filter(within).flatMap(o=>(Array.isArray(o.auditTrail)?o.auditTrail:[]).map(e=>({o,e,t:historicalEventTime(e)}))).filter(x=>x.t&&x.t>=from&&x.t<=to).sort((a,b)=>b.t-a.t);
+const inPeriod=orders.filter(within).flatMap(o=>orderAuditEvents(o).map(e=>({o,e,t:historicalEventTime(e)}))).filter(x=>x.t&&x.t>=from&&x.t<=to).sort((a,b)=>b.t-a.t);
 const records=inPeriod.map(({o,e,t})=>{
 const before=amountFromRecord(e.oldValue??e.previousValue??e.from);
 const after=amountFromRecord(e.newValue??e.to);
@@ -136,7 +153,7 @@ $('parts').innerHTML=summary.map(([k,v])=>'<div class="metric"><small>'+esc(k)+'
 $('rows').innerHTML=changes.map(x=>'<tr><td>'+esc(x.kind)+'</td><td>'+esc(x.pharmacy)+'</td><td>'+esc(x.id)+'</td><td class="num">'+money(x.prev)+'</td><td class="num">'+money(x.next)+'</td><td class="num '+(x.diff<0?'negative':'positive')+'">'+(x.diff>0?'+':'')+money(x.diff)+'</td></tr>').join('')||'<tr><td colspan="6">لا اختلافات</td></tr>';
 }
 $('load').addEventListener('click',load);
-$('save').addEventListener('click',()=>{if(!dataReady)return;const arr=readSnapshots();arr.unshift({savedAt:new Date().toLocaleString('en-GB'),orders:actual.map(({id,pharmacy,value,status,updated})=>({id,pharmacy,value,status,updated}))});localStorage.setItem(storageKey(),JSON.stringify(arr.slice(0,30)));refreshBaseline();setState('تم حفظ اللقطة محليا ويمكن مقارنتها لاحقا')});
+$('save').addEventListener('click',()=>{if(!dataReady)return;const arr=readSnapshots();arr.unshift({savedAt:new Date().toLocaleString('en-GB'),orders:actual.map(({id,pharmacy,value,status,updated})=>({id,pharmacy,value,status,updated}))});try{localStorage.setItem(storageKey(),JSON.stringify(arr.slice(0,30)));}catch{setState('تعذر حفظ اللقطة في المتصفح. البيانات الحالية ما زالت ظاهرة.',true);return}refreshBaseline();setState('تم حفظ اللقطة محليا ويمكن مقارنتها لاحقا')});
 $('compare').addEventListener('click',compare);
 $('export').addEventListener('click',()=>{const columns=['نوع التغير','الصيدلية','رقم الطلبية','القيمة السابقة','القيمة الحالية','الفرق'];const data=[columns,...comparison.map(x=>[x.kind,x.pharmacy,x.id,x.prev,x.next,x.diff])];const csv='\uFEFF'+data.map(row=>row.map(x=>'"'+String(x).replace(/"/g,'""')+'"').join(',')).join('\r\n');const u=URL.createObjectURL(new Blob([csv],{type:'text/csv;charset=utf-8'}));const a=document.createElement('a');a.href=u;a.download='VARIANCE.csv';a.click();setTimeout(()=>URL.revokeObjectURL(u),1000)});
 $('rep').addEventListener('change',()=>{dataReady=false;actual=[];$('save').disabled=true;$('compare').disabled=true;refreshBaseline()});

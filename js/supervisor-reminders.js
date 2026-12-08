@@ -3,22 +3,6 @@ const { db, collection, getDocs, query, where } = firebase;
 
 const $rem = id => document.getElementById(id);
 
-const DEFAULT_REP_MANAGER_MAP = Object.fromEntries([
-    [`مراد عمر`, `محمد طوالبه`],
-    [`مؤيد الزعبي`, `محمد طوالبه`],
-    [`محمد عبدربه`, `محمد طوالبه`],
-    [`محمد الفاعوري`, `عبدالله الناطور`],
-    [`اجود التلهوني`, `عبدالله الناطور`],
-    [`يزيد الرقب`, `محمد طوالبه`],
-    [`تامر عقل`, `محمد طوالبه`],
-    [`محمد ابو يامين`, `عبدالله الناطور`],
-    [`مراد الظاهر`, `عبدالله الناطور`],
-    [`آخرين - عبدالله`, `عبدالله الناطور`],
-    [`اخرين - عبدالله`, `عبدالله الناطور`],
-    [`آخرين - محمد`, `محمد طوالبه`],
-    [`اخرين - محمد`, `محمد طوالبه`]
-]);
-
 const APPROVAL_CONTACTS = [
     { key: `mohammad_amira`, name: `محمد عميرة`, role: `Market Manager`, phone: `0796993332`, email: `Mohammad.Amira@dadgroup.com` },
     { key: `hamza_shbatee`, name: `حمزة الشبيطي`, role: `المراقب المالي`, phone: `0770037491`, email: `hamza.shbatee@dadgroup.com` },
@@ -43,16 +27,7 @@ const PENDING_WORKFLOW_STATUSES = [
     `orders_staff_pending`
 ];
 
-function normalizeArabic(value = ``) {
-    return String(value || ``)
-        .trim()
-        .replace(/[أإآ]/g, `ا`)
-        .replace(/ة/g, `ه`)
-        .replace(/[–—]/g, `-`)
-        .replace(/\s*-\s*/g, ` - `)
-        .replace(/\s+/g, ` `)
-        .toLocaleLowerCase(`ar`);
-}
+
 
 function localDateInput(date) {
     const year = date.getFullYear();
@@ -190,28 +165,6 @@ function isAwaitingHamzaApproval(order = {}) {
     if (String(order.financeApprovedBy || ``).trim()) return false;
     if (String(order.financeRejectedBy || ``).trim()) return false;
     return true;
-}
-
-async function loadRepSupervisorMap() {
-    const assignments = { ...DEFAULT_REP_MANAGER_MAP };
-    try {
-        const snapshot = await getDoc(doc(db, `system_settings`, `rep_supervisor_assignments`));
-        const saved = snapshot.exists() ? snapshot.data()?.assignments : null;
-        if (saved && typeof saved === `object` && !Array.isArray(saved)) Object.assign(assignments, saved);
-    } catch (error) {
-        console.warn(`تعذر تحميل ربط المندوبين بالمشرفين، سيتم استخدام الربط الافتراضي.`, error);
-    }
-
-    const normalized = new Map();
-    Object.entries(assignments).forEach(([rep, supervisor]) => {
-        normalized.set(normalizeArabic(rep), String(supervisor || ``).trim());
-    });
-    return normalized;
-}
-
-function resolveSupervisor(order = {}, supervisorMap) {
-    const rep = order.repName || order.representativeName || order.salesRep || ``;
-    return supervisorMap.get(normalizeArabic(rep)) || order.supervisorName || order.supervisor || order.managerName || ``;
 }
 
 function pharmacyName(order = {}) {
