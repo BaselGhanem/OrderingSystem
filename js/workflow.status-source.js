@@ -23,6 +23,7 @@ function bindExtraNoteMarker(row, noteSelector, nameCell) {
     update();
 }
 import { db, collection, getDocs, doc, getDoc, updateDoc, query, where, orderBy, limit, startAfter, documentId, onSnapshot } from './firebase.js';
+import { or } from "https://www.gstatic.com/firebasejs/12.19.0/firebase-firestore.js";
 
 const COMPANY_LOGO_URL = 'https://www.dadgroup.com/wp-content/uploads/2023/11/uplift-dad-website-05.png';
 const WORKFLOW_PAGE = document.body?.dataset?.page || '';
@@ -309,17 +310,23 @@ function needsMissingMarketApproval(order = {}) {
     return !hasMarketApproval;
 }
 
-function currentPageOrderSource() {
+function currentPageOrderSource(useSeparateStaffQueries = false) {
     const ordersRef = collection(db, 'orders');
     if (WORKFLOW_PAGE === `market-manager`) return query(ordersRef, where(`status`, `in`, [
         `market_manager_pending`, `supervisor_approved`, `returned_to_market_manager`, `finance_pending`
     ]));
     if (WORKFLOW_PAGE === 'finance-controller') return query(ordersRef, where('status', 'in', ['finance_pending', 'finance_rejected', 'returned_to_finance']));
-    if (WORKFLOW_PAGE === 'orders-staff') return [
-        query(ordersRef, where('status', 'in', ['orders_staff_pending', 'orders_staff_hidden', 'orders_staff_exported', 'finance_approved'])),
-        query(ordersRef, where('orderStaffStatus', 'in', ['orders_staff_pending', 'orders_staff_hidden', 'orders_staff_exported'])),
-        query(ordersRef, where('financeStatus', '==', 'finance_approved'))
-    ];
+    if (WORKFLOW_PAGE === 'orders-staff') {
+        const filters = [
+            where('status', 'in', ['orders_staff_pending', 'orders_staff_hidden', 'orders_staff_exported', 'finance_approved']),
+            where('orderStaffStatus', 'in', ['orders_staff_pending', 'orders_staff_hidden', 'orders_staff_exported']),
+            where('financeStatus', '==', 'finance_approved')
+        ];
+        // Same union of current and legacy order states, deduplicated on the server.
+        return useSeparateStaffQueries
+            ? filters.map(filter => query(ordersRef, filter))
+            : query(ordersRef, or(...filters));
+    }
     return ordersRef;
 }
 
@@ -964,14 +971,14 @@ async function refreshAllOrdersForStaffPaginated() {
     }
 }
 
-function subscribeOrders(onChange) {
+function subscribeOrders(onChange, useSeparateStaffQueries = false) {
     state.onOrdersChange = onChange;
-    const cached = readCache(PAGE_CACHE_KEY);
+    const cached = useSeparateStaffQueries ? null : readCache(PAGE_CACHE_KEY);
     if (cached) {
         state.orders = sortOrders(cached);
         showDataModeNotice('تم عرض نسخة مخزنة محليًا، ويتم تحديثها الآن من Firebase.');
         onChange();
-    } else {
+    } else if (!useSeparateStaffQueries) {
         const target = WORKFLOW_PAGE === 'market-manager' ? ['marketOrdersBody', 9] : WORKFLOW_PAGE === 'finance-controller' ? ['financeOrdersBody', 9] : ['ordersStaffBody', 12];
         setLoadingRow(target[0], target[1]);
     }
@@ -981,7 +988,8 @@ function subscribeOrders(onChange) {
         state.unsub = null;
     }
 
-    const sources = Array.isArray(currentPageOrderSource()) ? currentPageOrderSource() : [currentPageOrderSource()];
+    const source = currentPageOrderSource(useSeparateStaffQueries);
+    const sources = Array.isArray(source) ? source : [source];
     const sourceMaps = new Map();
     const unsubscribers = sources.map((source, sourceIndex) => onSnapshot(source, snapshot => {
         const rows = new Map();
@@ -1005,6 +1013,12 @@ function subscribeOrders(onChange) {
         showDataModeNotice(`مزامنة مباشرة: ${new Date().toLocaleTimeString('en-GB')} — ${state.orders.length} طلبية`);
         state.onOrdersChange?.();
     }, error => {
+        if (WORKFLOW_PAGE === 'orders-staff' && !useSeparateStaffQueries &&
+            ['failed-precondition', 'invalid-argument', 'unimplemented'].includes(error.code)) {
+            console.warn('Orders Staff union query unavailable; restoring separate realtime queries.', error.code);
+            subscribeOrders(onChange, true);
+            return;
+        }
         console.warn(`Workflow realtime listener failed (${WORKFLOW_PAGE})`, error);
         sourceMaps.set(sourceIndex, new Map());
         showDataModeNotice('تعذر التحديث المباشر مؤقتًا؛ آخر بيانات مخزنة ما زالت ظاهرة.');
