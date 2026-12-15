@@ -1,10 +1,10 @@
-const {db, collection, getDocs, query, orderBy, documentId, limit, startAfter} = await import(`./firebase.js`);
+import {readSettingCollection} from './settings-local-cache.js?v=20261215_1';
 const input = document.getElementById(`pharmacySearchInput`);
 const matches = document.getElementById(`pharmacyMatches`);
 const status = document.getElementById(`pharmacySearchStatus`);
 const more = document.getElementById(`morePharmaciesBtn`);
 const normalize = value => String(value ?? ``).normalize(`NFKC`).replace(/[\u064B-\u065F\u0670\u0640]/g, ``).replace(/[أإآ]/g, `ا`).toLocaleLowerCase().trim();
-let generation = 0, timer, cursor = null, exhausted = false, queue = [], count = 0, busy = false;
+let generation = 0, timer, exhausted = false, queue = [], count = 0, busy = false;
 function clearSelection() {
     document.getElementById(`pharmaciesTableBody`).innerHTML = `<tr><td colspan="7">اختر صيدلية من نتائج البحث لتعديلها.</td></tr>`;
 }
@@ -32,17 +32,15 @@ async function nextPage(token = generation) {
     const term = normalize(input.value);
     let added = 0;
     try {
-        while (added < 20 && token === generation) {
-            while (queue.length && added < 20) { addMatch(queue.shift()); added++; count++; }
-            if (added === 20 || exhausted) break;
-            const constraints = [orderBy(documentId()), limit(150)];
-            if (cursor) constraints.push(startAfter(cursor));
-            const snapshot = await getDocs(query(collection(db, `pharmacies`), ...constraints));
+        if (!exhausted) {
+            const snapshot = await readSettingCollection('pharmacies');
             if (token !== generation) return;
-            cursor = snapshot.docs.at(-1) || cursor;
-            exhausted = snapshot.size < 150;
-            queue = snapshot.docs.map(item => ({...item.data(), id: item.id})).filter(row => normalize(row.name).includes(term));
+            queue = snapshot.docs.map(item => ({...item.data(),id:item.id})).filter(row=>
+                normalize(row.name).includes(term)||normalize(row.pharmacyCode||row.pharmacy_code).includes(term));
+            queue.sort((left,right)=>String(left.name||'').localeCompare(String(right.name||''),'ar'));
+            exhausted = true;
         }
+        while (queue.length && added < 20) { addMatch(queue.shift()); added++; count++; }
         if (token !== generation) return;
         status.textContent = count ? `${count} نتيجة مطابقة${exhausted && !queue.length ? `` : ` · تتوفر نتائج أخرى للبحث`}. اختر الصيدلية لتعديلها.` : `لا توجد صيدليات تحتوي على «${input.value.trim()}».`;
         more.hidden = exhausted && !queue.length;
@@ -59,7 +57,6 @@ function resetSearch(delay = 300) {
     clearTimeout(timer);
     generation++;
     busy = false;
-    cursor = null;
     exhausted = false;
     queue = [];
     count = 0;
@@ -88,3 +85,8 @@ matches.addEventListener(`keydown`, event => {
 });
 more.addEventListener(`click`, () => nextPage());
 window.addEventListener(`pharmacies:refresh`, () => resetSearch(0));
+
+window.addEventListener('settings:dataChanged',event=>{
+    if(document.body.dataset.settingsTool==='pharmacies'&&event.detail?.groups?.includes('pharmacies')
+        && !matches.querySelector('.selected') && normalize(input.value)) resetSearch(0);
+});

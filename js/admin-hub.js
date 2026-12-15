@@ -1,14 +1,22 @@
 const loaders = {
     manage: () => import(`./admin/manage.js?v=20261215_fonts`),
     overview: () => import(`./admin/overview.js?v=20261215_fonts`),
-    assignments: () => import(`./admin/assignments.js?v=20261215_fonts`),
-    areas: () => import(`./admin/areas.js?v=20261215_fonts`)
+    assignments: () => import(`./admin/assignments.js?v=20261215_local1`),
+    areas: () => import(`./admin/areas.js?v=20261215_local1`)
 };
 const titles = {manage: `إدارة الطلبيات`, overview: `لوحة القيادة`, assignments: `تغيير المشرف`, areas: `تدقيق المناطق`};
 const pending = new Set();
+const staleSettingsTools=new Set();
+window.addEventListener('settings:dataChanged',event=>{
+    const groups=event.detail?.groups||[];
+    if (groups.some(key=>['pharmacies','reps'].includes(key))) staleSettingsTools.add('areas');
+    if (groups.some(key=>['pharmacies','reps','assignments'].includes(key))) staleSettingsTools.add('assignments');
+});
 export async function loadTool(key) {
     const host = document.querySelector(`[data-tool-host="${key}"]`);
-    if (!host || host.querySelector(`iframe`) || pending.has(key)) return;
+    if (!host || pending.has(key)) return;
+    if(staleSettingsTools.delete(key))host.querySelector('iframe')?.remove();
+    if(host.querySelector('iframe'))return;
     pending.add(key);
     host.textContent = `جاري فتح ${titles[key]}…`;
     try {

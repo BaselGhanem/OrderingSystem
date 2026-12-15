@@ -530,7 +530,8 @@ export default `<!DOCTYPE html>
     </main>
 
     <script type="module">
-        import { db, collection, getDocs, doc, updateDoc } from './js/firebase.js';
+        import { db, doc, updateDoc } from './js/firebase.js';
+        import {readSettingCollection,markSettingDatasetsChanged} from './js/settings-local-cache.js?v=20261215_1';
 
         const state = {
             rows: [],
@@ -628,7 +629,7 @@ export default `<!DOCTYPE html>
         async function loadReps() {
             state.reps = new Map();
             try {
-                const snap = await getDocs(collection(db, 'reps'));
+                const snap = await readSettingCollection('reps');
                 snap.forEach(item => {
                     const data = item.data() || {};
                     state.reps.set(item.id, String(data.name || item.id).trim());
@@ -638,11 +639,11 @@ export default `<!DOCTYPE html>
             }
         }
 
-        async function loadPharmacies() {
+        async function loadPharmacies({force=false}={}) {
             setStatus('جاري تحميل الصيدليات...', '#f59e0b');
             try {
                 await loadReps();
-                const snap = await getDocs(collection(db, 'pharmacies'));
+                const snap = await readSettingCollection('pharmacies',{force});
                 const rows = snap.docs.map((item) => {
                     const data = item.data() || {};
                     const repId = getRepId(data);
@@ -739,6 +740,7 @@ export default `<!DOCTYPE html>
             button.disabled = true;
             try {
                 await updateDoc(doc(db, 'pharmacies', id), { area: areaValue || '-' });
+                markSettingDatasetsChanged('pharmacies');
                 row.area = areaValue || '-';
                 invalidateOperationalCaches();
                 renderSummary();
@@ -947,6 +949,7 @@ export default `<!DOCTYPE html>
                 for (let index = 0; index < changedRows.length; index += 80) {
                     const chunk = changedRows.slice(index, index + 80);
                     await Promise.all(chunk.map(row => updateDoc(doc(db, 'pharmacies', row.id), { area: row.newArea || '-' })));
+                    markSettingDatasetsChanged('pharmacies');
                     completed += chunk.length;
                     setStatus(\`تم تحديث \${completed} / \${changedRows.length} صيدلية...\`, '#f59e0b');
                 }
@@ -964,7 +967,7 @@ export default `<!DOCTYPE html>
             }
         }
 
-        $('reloadBtn').addEventListener('click', loadPharmacies);
+        $('reloadBtn').addEventListener('click', () => loadPharmacies({force:true}));
         $('exportAllBtn').addEventListener('click', () => exportRows(state.rows, 'pharmacy_areas_all'));
         $('exportMissingBtn').addEventListener('click', () => exportRows(state.rows.filter(row => isAreaMissing(row.area)), 'pharmacy_areas_missing'));
         $('importAreasBtn').addEventListener('click', importAreas);

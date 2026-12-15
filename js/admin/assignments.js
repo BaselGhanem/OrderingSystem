@@ -34,7 +34,8 @@ export default `<!DOCTYPE html>
     </section>
   </main>
 <script type="module">
-import { db, collection, getDocs, query, where, doc, getDoc, setDoc, updateDoc } from './js/firebase.js';
+import { db, collection, getDocs, query, where, doc, setDoc, updateDoc } from './js/firebase.js';
+import {readSettingCollection,readSettingDocument,markSettingDatasetsChanged} from './js/settings-local-cache.js?v=20261215_1';
 
 const DEFAULT_ASSIGNMENTS = {
   'مراد عمر':'محمد طوالبه','مؤيد الزعبي':'محمد طوالبه','محمد عبدربه':'محمد طوالبه',
@@ -66,9 +67,9 @@ function updateView(){
 async function loadPage(){
   try{
     const [repsSnap,pharmaciesSnap,configSnap]=await Promise.all([
-      getDocs(collection(db,\`reps\`)),
-      getDocs(collection(db,\`pharmacies\`)),
-      getDoc(doc(db,\`system_settings\`,\`rep_supervisor_assignments\`))
+      readSettingCollection('reps'),
+      readSettingCollection('pharmacies'),
+      readSettingDocument('assignments','system_settings/rep_supervisor_assignments')
     ]);
     if(configSnap.exists()&&configSnap.data()?.assignments){assignments={...DEFAULT_ASSIGNMENTS,...configSnap.data().assignments};}
     const activeIds=new Set();
@@ -94,6 +95,7 @@ saveBtn.addEventListener('click',async()=>{
       assignments,updatedAt:new Date(),updatedRepName:repName,updatedSupervisorName:supervisorName
     },{merge:true});
 
+    markSettingDatasetsChanged('assignments');
     const ordersSnap=await getDocs(query(collection(db,'orders'),where('repName','==',repName)));
     const updates=[];
     let updatedOrders=0;

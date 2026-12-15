@@ -1,5 +1,5 @@
 import {isMasterUnlocked,readMasterVault,unlockMaster,lockMaster,renewMaster} from './settings-master-session.js?v=20261215_2';
-import {loadTool} from './admin-hub.js?v=20261215_1';
+import {loadTool} from './admin-hub.js?v=20261215_local1';
 
 const artwork = {
     box: '<path d="M13 27 36 14l23 13v23L36 64 13 50z"/><path d="m13 27 23 13 23-13M36 40v24M24 21l23 13v10"/>',
@@ -51,7 +51,7 @@ const unlockForm=$('workspaceMasterForm'), passwordField=$('workspaceMasterPassw
 const protectedPanel=$('workspaceProtectedPanel');
 const protectedTools=new Set(['forecast']);
 const vaultAction=$('workspaceVaultAction'), protectionNote=$('workspaceProtectionNote');
-let vaultMode='', vaultGeneration=0;
+let vaultMode='', vaultGeneration=0, googleDirectory=null;
 document.documentElement.setAttribute('data-settings-google-ready','');
 const vaultContent=$('workspaceVaultContent'), vaultStatus=$('workspaceVaultStatus');
 const tools = new Map();
@@ -177,10 +177,11 @@ async function openVault() {
     vaultAction.hidden=true;
     vaultStatus.textContent='جاري فتح الدليل…';
     try {
+        if (googleDirectory) { drawDirectory(googleDirectory); return; }
         const {readDirectoryForGoogleAdmin}=await import('./settings-private-directory.js?v=20261215_1');
         const entries=await readDirectoryForGoogleAdmin();
         if(!visible())return;
-        if(entries){drawDirectory(entries);return;}
+        if(entries){googleDirectory=entries;drawDirectory(entries);return;}
         vaultStatus.textContent='الدليل الحالي بعده مشفّر. انقله لمرة واحدة حتى يفتح بحساب Google من دون كلمة سر.';
         vaultAction.textContent='نقل الدليل لمرة واحدة';
         vaultAction.onclick=()=>showVaultUnlock('migrate');
@@ -246,7 +247,7 @@ async function lazyTool(tool) {
             const {mount,resetForecast:reset} = await import('./forecast-admin.js?v=20261215_google_menu');
             resetForecast=reset;
             if (isMasterUnlocked()) await mount({masterMode:true});
-        } else await import('./regular-bonus-admin.js?v=20261001_review1');
+        } else await import('./regular-bonus-admin.js?v=20261215_local1');
     } catch (error) {
         panel.dataset.workspaceError = 'true';
         panel.textContent = 'تعذر تحميل الأداة. حدّث الصفحة وحاول مرة ثانية.';
@@ -323,7 +324,8 @@ unlockForm.addEventListener('submit',async event=>{
         await unlockMaster(value);
         if(target==='vault'&&mode==='migrate'){
             const {transferLegacyDirectory}=await import('./settings-private-directory.js?v=20261215_1');
-            await transferLegacyDirectory(await readMasterVault());
+            const saved = await transferLegacyDirectory(await readMasterVault());
+            if(document.documentElement.hasAttribute('data-settings-google-ready'))googleDirectory=saved;
         }
         if(active===target)render(active,true,true);
     }
@@ -355,6 +357,7 @@ new MutationObserver(() => {
         clearFrame();
         vaultGeneration++;
         vaultContent.replaceChildren();
+        googleDirectory=null;
         lockMaster();
     }
 }).observe(document.documentElement,{attributes:true,attributeFilter:['data-order-admin-locked']});

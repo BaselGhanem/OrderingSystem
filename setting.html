@@ -1043,7 +1043,8 @@
         import { getDocFromServer } from './js/firestore-meter.js?v=20261006_reads1';
         import { db, collection, getDocs, deleteDoc, setDoc, doc, addDoc, updateDoc, getDoc, query, where, writeBatch } from './js/firebase.js';
 import {adminReady} from './js/order-admin-session.js?v=20261207-admin';
-await adminReady;
+import {initializeSettingsCache,readSettingCollection,readSettingDocument,markSettingDatasetsChanged} from './js/settings-local-cache.js?v=20261215_1';
+initializeSettingsCache((await adminReady).uid);
 
         const repManagerMap = {
             "مراد عمر": "محمد طوالبه", "مؤيد الزعبي": "محمد طوالبه", "محمد عبدربه": "محمد طوالبه",
@@ -1071,6 +1072,7 @@ await adminReady;
             .toLocaleLowerCase('ar');
 
         const invalidateOperationalCaches = (scope = 'all') => {
+            markSettingDatasetsChanged(scope === 'products' ? 'products' : 'pharmacies');
             const prefixes = ['dad_app_cache', 'dad_app_cache_time', 'dad_orders_', 'dad_products_'];
             const removeMatching = (storage) => {
                 try {
@@ -1422,8 +1424,8 @@ await adminReady;
         };
 
         let currentPharmacyAssignments = null;
-        const readPharmacyAssignments = async () => {
-            const snap = await getDocFromServer(doc(db, 'system_settings', 'rep_supervisor_assignments'));
+        const readPharmacyAssignments = async ({force=false}={}) => {
+            const snap = await readSettingDocument('assignments','system_settings/rep_supervisor_assignments',{force});
             return snap.exists() ? (snap.data()?.assignments || {}) : {};
         };
         const resolveNewPharmacySupervisor = (repName, assignments, entered = '') => {
@@ -1816,12 +1818,12 @@ await adminReady;
             if (nextBtn) nextBtn.disabled = productsCurrentPage >= totalPages;
         }
 
-        async function loadProducts() {
+        async function loadProducts({force=false}={}) {
             const tableBody = document.getElementById('productsTableBody');
             setStatus('productsStatus', 'جاري تحميل المنتجات...', '#f59e0b');
 
             try {
-                const snap = await getDocs(collection(db, 'products'));
+                const snap = await readSettingCollection('products',{force});
                 productsRowsCache = snap.docs.map(normalizedProductFromDoc).sort((a, b) => a.name.localeCompare(b.name));
                 productsCurrentPage = 1;
 
@@ -2229,12 +2231,12 @@ await adminReady;
             }
         }
 
-        async function loadRepsForSettings() {
+        async function loadRepsForSettings({force=false}={}) {
             try {
                 const [repsSnap, pharmaciesSnap, assignments] = await Promise.all([
-                    getDocs(collection(db, `reps`)),
-                    getDocs(collection(db, `pharmacies`)),
-                    readPharmacyAssignments().catch(() => null)
+                    readSettingCollection('reps',{force}),
+                    readSettingCollection('pharmacies',{force}),
+                    readPharmacyAssignments({force}).catch(() => null)
                 ]);
                 currentPharmacyAssignments = assignments;
                 const activeIds = new Set();
@@ -2309,12 +2311,12 @@ await adminReady;
             return Number.isNaN(parsed.getTime()) ? null : parsed;
         }
 
-        async function loadRecentPharmacies() {
+        async function loadRecentPharmacies({force=false}={}) {
             const tableBody = document.getElementById(`recentPharmaciesTableBody`);
             if (!tableBody) return;
             tableBody.innerHTML = `<tr><td colspan="6" style="text-align:center;color:#64748b;">جاري تحميل الصيدليات المضافة مؤخراً...</td></tr>`;
             try {
-                const snapshot = await getDocs(collection(db, `pharmacies`));
+                const snapshot = await readSettingCollection('pharmacies',{force});
                 const rows = snapshot.docs.map(item => ({...item.data(),id:item.id}))
                     .map(row => ({...row,addedDate:pharmacyAddedDate(row.addedAt || row.createdAt || row.created_at)}))
                     .filter(row => row.addedDate)
@@ -2368,7 +2370,7 @@ await adminReady;
             button.disabled = true;
 
             try {
-                currentPharmacyAssignments = await readPharmacyAssignments();
+                currentPharmacyAssignments = await readPharmacyAssignments({force:true});
                 const supervisorVal = resolveNewPharmacySupervisor(baseRepName, currentPharmacyAssignments, supervisorInput.value);
                 refreshNewPharmacyRoutingPreview();
                 if (!supervisorVal || !validateOthersRouting(baseRepName, supervisorVal)) {
@@ -2704,13 +2706,15 @@ await adminReady;
             return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, `0`)}`;
         }
 
+        let targetsEdited = false;
         async function loadSupervisorTargetsForSettings() {
             const monthInput = document.getElementById(`supervisorTargetMonth`);
             const month = monthInput?.value || currentMonthValue();
             if (monthInput && !monthInput.value) monthInput.value = month;
             setStatus(`supervisorTargetsStatus`, `جاري تحميل تارجت ${month}...`, `#f59e0b`);
             try {
-                const snap = await getDoc(doc(db, `system_settings`, `supervisor_targets_${month}`));
+                const snap = await readSettingDocument('targets',`system_settings/supervisor_targets_${month}`);
+                if (monthInput?.value !== month || targetsEdited) return;
                 const targets = snap.exists() && snap.data()?.targets ? snap.data().targets : {};
                 document.getElementById(`targetAbdullah`).value = targets[`عبدالله الناطور`] ?? ``;
                 document.getElementById(`targetMohammad`).value = targets[`محمد طوالبه`] ?? ``;
@@ -2741,6 +2745,8 @@ await adminReady;
                     supervisorNames: SUPERVISOR_TARGET_NAMES,
                     updatedAt: new Date()
                 }, { merge: true });
+                markSettingDatasetsChanged('targets');
+                targetsEdited = false;
                 setStatus(`supervisorTargetsStatus`, `تم حفظ تارجت ${month} لعبدالله الناطور ومحمد طوالبه بنجاح.`, `#10b981`);
             } catch (error) {
                 console.error(`Error saving supervisor targets:`, error);
@@ -2940,7 +2946,7 @@ await adminReady;
             }
         }
 
-        document.getElementById('reloadProductsBtn').addEventListener('click', loadProducts);
+        document.getElementById('reloadProductsBtn').addEventListener('click', () => loadProducts({force:true}));
         document.getElementById('addProductBtn').addEventListener('click', addNewProduct);
         document.getElementById('downloadProductsEditableBtn').addEventListener('click', exportProductsEditable);
         document.getElementById('productsPatchImportBtn').addEventListener('click', importProductsPatch);
@@ -2958,8 +2964,11 @@ await adminReady;
             productsCurrentPage += 1;
             renderProductsTable();
         });
-        document.getElementById('reloadPharmaciesBtn').addEventListener('click', loadPharmacies);
-        document.getElementById('reloadRecentPharmaciesBtn').addEventListener('click', loadRecentPharmacies);
+        document.getElementById('reloadPharmaciesBtn').addEventListener('click', async () => {
+            await loadRepsForSettings({force:true});
+            await loadPharmacies();
+        });
+        document.getElementById('reloadRecentPharmaciesBtn').addEventListener('click', () => loadRecentPharmacies({force:true}));
         document.getElementById('mergeAllDuplicatePharmaciesBtn')?.addEventListener('click', event => mergeAllDuplicatePharmacies(event.currentTarget));
         document.getElementById('addPharmacyBtn').addEventListener('click', addNewPharmacy);
         document.getElementById('newPharmacyRep')?.addEventListener('change', () => {
@@ -2975,37 +2984,47 @@ await adminReady;
         document.getElementById('oldOrdersImportBtn').addEventListener('click', importOldOrders);
         document.getElementById('oldReturnsImportBtn').addEventListener('click', importOldReturns);
         document.getElementById(`saveSupervisorTargetsBtn`).addEventListener(`click`, saveSupervisorTargets);
-        document.getElementById(`supervisorTargetMonth`).addEventListener(`change`, loadSupervisorTargetsForSettings);
+        document.getElementById(`supervisorTargetMonth`).addEventListener(`change`, () => { targetsEdited=false; return loadSupervisorTargetsForSettings(); });
+        for (const id of ['targetAbdullah','targetMohammad']) document.getElementById(id).addEventListener('input',()=>{ targetsEdited=true; });
 
         const loadOnFirstOpen = {
             products: loadProducts,
             pharmacies: () => Promise.all([loadRepsForSettings(), loadRecentPharmacies()]),
             targets: loadSupervisorTargetsForSettings
         };
-        const startedPanels = new Set();
+        const loadingPanels = new Set();
         function prepareSettingsPanel(event) {
             const route = event.detail?.key;
             const load = loadOnFirstOpen[route];
-            if (!load || startedPanels.has(route)) return;
-            startedPanels.add(route);
+            if (!load || loadingPanels.has(route)) return;
+            if (route==='products' && document.querySelector('#productsTableBody .row-edited')) return;
+            if (route==='targets' && targetsEdited) return;
+            loadingPanels.add(route);
             Promise.resolve().then(load).catch(error => {
-                startedPanels.delete(route);
                 console.error('Could not load settings tool', route, error);
-            });
+            }).finally(()=>loadingPanels.delete(route));
         }
         window.addEventListener('settings:opened', prepareSettingsPanel);
+        window.addEventListener('settings:dataChanged', event => {
+            const groups=event.detail?.groups||[];
+            const key=document.body.dataset.settingsTool;
+            if(key==='products'&&groups.includes('products') || key==='targets'&&groups.includes('targets')
+                || key==='pharmacies'&&groups.some(group=>['pharmacies','reps','assignments'].includes(group))){
+                prepareSettingsPanel({detail:{key}});
+            }
+        });
         const activeKey = document.body.dataset.settingsTool;
         if (activeKey) prepareSettingsPanel({detail:{key:activeKey}});
     </script>
 <script type="module">
 import {adminReady} from './js/order-admin-session.js?v=20261207-admin';
 await adminReady;
-await import('./js/pharmacy-search.js?v=20260923_force_v2');
+await import('./js/pharmacy-search.js?v=20261215_local1');
 </script>
 <script type="module">
 import {adminReady} from './js/order-admin-session.js?v=20261207-admin';
 await adminReady;
-await import('./js/settings-workspace.js?v=20261215_auth_directory');
+await import('./js/settings-workspace.js?v=20261215_local1');
 </script>
 </body>
 </html>

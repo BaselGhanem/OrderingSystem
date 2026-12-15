@@ -1,6 +1,7 @@
+import {readSettingCollection,readSettingDocument,markSettingDatasetsChanged} from './settings-local-cache.js?v=20261215_1';
 import { templateRows, parseBonusRows } from './regular-bonus-import.js?v=20261001_review1';
-import { db, collection, getDocs, doc, setDoc } from './firebase.js';
-import { loadBonusConfiguration, getBonusPolicy, productBonusKey, validatePolicy } from './regular-bonus.js?v=20261001_review1';
+import { db, doc, setDoc } from './firebase.js';
+import { getBonusPolicy, productBonusKey, validatePolicy } from './regular-bonus.js?v=20261001_review1';
 
 const host = document.getElementById(`regularBonusPanel`);
 host.innerHTML = `<h2>إدارة البونص المنتظم</h2><p>حدد الصنف ونوع البونص وشرائحه. الحساب فوق أعلى شريحة يعتمد على نسبة البونص فيها مع حذف الكسور.</p><label>بحث عن الصنف<input id="bonusSearch" type="search" placeholder="الاسم أو الكود" style="width:100%;padding:12px;margin:8px 0"></label><select id="bonusProduct" aria-label="الصنف" style="width:100%;padding:12px;margin:8px 0"></select><label>طريقة البونص<select id="bonusMode" style="width:100%;padding:12px;margin:8px 0"><option value="tiers">شرائح وبونص تلقائي</option><option value="none">بدون بونص — الكمية يدوية</option><option value="manual">الكمية والبونص يدويان</option></select></label><div id="bonusTiers"></div><button type="button" id="bonusAddTier" class="btn-local">إضافة شريحة</button><button type="button" id="bonusSave" class="btn-local">حفظ شرائح الصنف</button><p id="bonusStatus" role="status"></p>`;
@@ -51,8 +52,9 @@ importSave.onclick = async () => {
     setBusy(true);
     try {
         await setDoc(doc(db, `settings`, `regularBonus`), { policies, updatedAt: new Date().toISOString() }, { merge: true });
+        markSettingDatasetsChanged('bonus');
         for (const [key, policy] of Object.entries(policies)) saved.set(key, policy);
-        pendingImport = null; importSave.hidden = true; upload.value = ``;
+        editing=false; pendingImport = null; importSave.hidden = true; upload.value = ``;
         selectProduct(); preview.textContent = `تم حفظ شرائح ${Object.keys(policies).length} صنفا بنجاح. تطبق عند إعادة فتح صفحة الطلبية.`;
     } catch (error) { preview.textContent = `تعذر حفظ الملف؛ لم يكتمل الاستيراد: ${error.message}`; }
     finally { setBusy(false); }
@@ -78,7 +80,7 @@ function addTier(qty = ``, bonus = ``) {
     row.innerHTML = `<label>الكمية <input class="tier-qty" type="number" min="1" step="1" style="width:100px;padding:10px"></label><label>البونص <input class="tier-bonus" type="number" min="0" step="1" style="width:100px;padding:10px"></label><button type="button" class="btn-local">حذف</button>`;
     row.querySelector(`.tier-qty`).value = qty;
     row.querySelector(`.tier-bonus`).value = bonus;
-    row.querySelector(`button`).onclick = () => row.remove();
+    row.querySelector(`button`).onclick = () => { row.remove(); editing=true; };
     tiers.append(row);
 }
 function toggle() {
@@ -86,6 +88,7 @@ function toggle() {
     document.getElementById(`bonusAddTier`).hidden = tiers.hidden;
 }
 function selectProduct() {
+    editing = false;
     active = products.find(product => productBonusKey(product) === productSelect.value);
     tiers.replaceChildren();
     if (!active) { save.disabled = true; return; }
@@ -109,7 +112,7 @@ function filterProducts() {
 productSelect.onchange = selectProduct;
 mode.onchange = toggle;
 document.getElementById(`bonusSearch`).oninput = filterProducts;
-document.getElementById(`bonusAddTier`).onclick = () => addTier();
+document.getElementById(`bonusAddTier`).onclick = () => { addTier(); editing=true; };
 save.onclick = async () => {
     if (!active || busy) return;
     try {
@@ -124,18 +127,38 @@ save.onclick = async () => {
         setBusy(true);
         status.textContent = `جاري حفظ الشرائح…`;
         await setDoc(doc(db, `settings`, `regularBonus`), { policies: { [key]: policy }, updatedAt: new Date().toISOString() }, { merge: true });
+        markSettingDatasetsChanged('bonus');
         saved.set(key, policy);
-        pendingImport = null; importSave.hidden = true; upload.value = ``; preview.textContent = ``;
+        editing=false; pendingImport = null; importSave.hidden = true; upload.value = ``; preview.textContent = ``;
         status.textContent = `تم الحفظ. تطبق الشرائح عند فتح صفحة الطلبية مجددا؛ الطلبات المحفوظة لا تتغير.`;
     } catch (error) { status.textContent = `لم يتم الحفظ: ${error.message}`; }
     finally { setBusy(false); }
 };
 save.disabled = true;
-status.textContent = `جاري تحميل الأصناف والشرائح…`;
-try {
-    await loadBonusConfiguration();
-    const snapshot = await getDocs(collection(db, `products`));
-    products = snapshot.docs.map(item => ({ id: item.id, ...item.data() })).filter(product => productBonusKey(product)).sort((a, b) => a.name.localeCompare(b.name));
-    filterProducts();
-    download.disabled = false; upload.disabled = false;
-} catch (error) { status.textContent = `تعذر تحميل الشرائح. أعد تحميل الصفحة: ${error.message}`; }
+let loadingReference;
+let editing = false;
+host.addEventListener('input', event => {
+    if (event.target.matches('.tier-qty,.tier-bonus,#bonusMode,#bonusUpload')) editing=true;
+});
+export async function refreshBonusReference(){
+    if (loadingReference) return loadingReference;
+    if (busy || editing || pendingImport) return;
+    loadingReference=(async()=>{
+        status.textContent = `جاري تحميل الأصناف والشرائح…`;
+        try {
+            const [config,snapshot]=await Promise.all([readSettingDocument('bonus','settings/regularBonus'),readSettingCollection('products')]);
+            if(editing||busy||pendingImport)return;
+            saved.clear();
+            for(const [key,policy] of Object.entries(config.data()?.policies??{}))saved.set(key,validatePolicy(policy));
+            products = snapshot.docs.map(item => ({ id: item.id, ...item.data() })).filter(product => productBonusKey(product)).sort((a, b) => a.name.localeCompare(b.name));
+            filterProducts();
+            download.disabled=false; upload.disabled=false;
+        } catch (error) { status.textContent = `تعذر تحميل الشرائح. أعد تحميل الصفحة: ${error.message}`; }
+    })().finally(()=>{loadingReference=null;});
+    return loadingReference;
+}
+window.addEventListener('settings:dataChanged', event=>{
+    if(document.body.dataset.settingsTool==='bonus'&&event.detail?.groups?.some(key=>['bonus','products'].includes(key)))void refreshBonusReference();
+});
+addEventListener('settings:opened',event=>{if(event.detail?.key==='bonus')void refreshBonusReference();});
+void refreshBonusReference();
