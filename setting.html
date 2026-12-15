@@ -601,6 +601,16 @@
             .tab-button { padding: 10px 13px; font-size: 0.88rem; }
             input[type="file"] { width: 100%; }
         }
+    .pharmacy-add-feature { margin:0 0 22px; padding:clamp(14px,2.2vw,25px); border:1px solid #bdded9; background:linear-gradient(135deg,#f1faf8,#ffffff 72%); box-shadow:0 9px 22px #17655e0d; }
+    .pharmacy-add-heading { display:flex; gap:12px; align-items:center; margin-bottom:14px; }
+    .pharmacy-add-heading > span { width:44px; height:44px; display:grid; place-items:center; border-radius:13px; background:#e1f2ed; color:#09796c; font-size:1.55rem; }
+    .pharmacy-add-heading h3 { margin:0; color:#173e48; font-size:1.13rem; }
+    .pharmacy-add-heading p { margin:4px 0 0; color:#49636b; font-size:.85rem; }
+    .pharmacy-add-feature .manual-form-grid { grid-template-columns: minmax(0,1.3fr) minmax(0,.8fr) minmax(0,1.2fr) auto; }
+    .pharmacy-add-feature .manual-form-grid:has(#newPharmacySupervisorField:not([hidden])) { grid-template-columns:repeat(auto-fit,minmax(145px,1fr)); }
+    .pharmacy-add-help { margin-top:10px; color:#315e64; font-size:.8rem; }
+    .pharmacy-add-help summary { cursor:pointer; }
+    @media(max-width:720px){.pharmacy-add-feature .manual-form-grid,.pharmacy-add-feature .manual-form-grid:has(#newPharmacySupervisorField:not([hidden])) {grid-template-columns:1fr;}}
     </style>
 <link rel="stylesheet" href="admin-responsive.css?v=20260923_force_v2">
 <script src="js/version-check.js?v=20261006_reads1" defer></script><link rel="stylesheet" href="forecast.css?v=20261006_reads1">
@@ -612,21 +622,41 @@
 <script src="js/app-dialog.js?v=20261122_app_dialog_v1"></script>
 <style>html[data-order-admin-locked] body > :not(#order-admin-auth-shell){display:none!important}</style>
 <link rel="stylesheet" href="order-admin-session.css?v=20261207-admin">
-<link rel="stylesheet" href="settings-workspace.css?v=20261215_google_menu">
+<link rel="stylesheet" href="settings-workspace.css?v=20261215_auth_directory">
 <link rel="stylesheet" href="ordering-typography.css?v=20261215_1">
+<link rel="stylesheet" href="settings-login.css?v=20261215_1">
 </head>
 <body data-settings-workspace><div id="order-admin-auth-shell" lang="ar" dir="rtl">
-  <section class="order-admin-login-card">
-    <div class="order-admin-label">نظام الطلبيات · دخول خاص</div>
-    <h1>صفحات الأدمن</h1>
-    <p>ادخل بحساب Google المعتمد. تسجيل الموظفين ما تغيّر.</p>
-    <form id="order-admin-auth-form">
-      <button type="submit" id="order-admin-authorize" dir="ltr">Authorize Google</button>
-    </form>
-    <p id="order-admin-auth-message" role="status" aria-live="polite"></p>
-    <a href="login.html">رجوع لدخول الموظفين</a>
-    <noscript>فعّل JavaScript حتى تقدر تدخل.</noscript>
-  </section>
+  <div class="settings-login-layout">
+    <div class="settings-login-art" aria-hidden="true">
+      <span class="settings-login-art-label"><b></b> دار الدواء / نظام الطلبيات</span>
+      <svg viewBox="0 0 400 270" fill="none" class="settings-login-scene">
+        <defs><linearGradient id="loginBoard" x1="32" x2="337" y1="78" y2="218" gradientUnits="userSpaceOnUse"><stop stop-color="#368d8a"/><stop offset="1" stop-color="#11494f"/></linearGradient><linearGradient id="loginTile" x1="0" x2="1" y2="1" gradientUnits="objectBoundingBox"><stop stop-color="#b3ffee"/><stop offset="1" stop-color="#45c7ba"/></linearGradient></defs>
+        <g stroke="#94e9db" opacity=".32"><path d="m9 178 183-102 198 110-184 106z"/><path d="m19 202 173-98 180 101-174 99z"/><path d="M44 138V81h44m107-29V21h54m67 116V69h40" stroke-dasharray="4 6"/></g>
+        <g fill="#96f4de"><circle cx="44" cy="81" r="4"/><circle cx="195" cy="21" r="4"/><circle cx="356" cy="69" r="4"/><circle cx="88" cy="81" r="3"/></g>
+        <path d="M38 157 194 68l167 94-158 94z" fill="url(#loginBoard)" stroke="#6fd5cb"/>
+        <path d="m38 157 165 99v17L38 174z" fill="#0b3c46"/><path d="m203 256 158-94v17l-158 94z" fill="#155f62"/>
+        <g fill="url(#loginTile)"><path d="m78 148 58-33 56 32-58 34z"/><path d="m149 108 44-26 56 32-45 26z"/><path d="m150 191 58-35 56 33-58 34z"/><path d="m221 148 44-26 56 32-44 27z"/></g>
+        <g stroke="#10545c" stroke-width="3" stroke-linecap="round" opacity=".8"><path d="m114 148 17 10 25-14m82-3 17-10m-7 16 17-10m-7 16 17-10m-86 50 14 8 28-16m-59-77 29 17"/></g>
+      </svg>
+      <div class="settings-login-art-copy"><strong>مركز إدارة الطلبيات</strong><span>الأصناف، الصيدليات والتدقيق بمكان واحد.</span></div>
+    </div>
+    <section class="order-admin-login-card" aria-labelledby="settings-login-title">
+      <div class="settings-login-badge"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none"><path d="M12 3 20 6v6c0 4.4-3.6 7.1-8 9-4.4-1.9-8-4.6-8-9V6z"/><path d="m8.5 12 2.3 2.3 4.8-5"/></svg> دخول خاص بالإدارة</div>
+      <h1 id="settings-login-title">أهلا بك في مركز الإدارة</h1>
+      <p>تابع باستخدام حساب Google المعتمد لنظام الطلبيات.</p>
+      <form id="order-admin-auth-form">
+        <button type="submit" id="order-admin-authorize">
+          <svg viewBox="0 0 48 48" width="21" height="21" aria-hidden="true"><path fill="#4285F4" d="M43.6 24.5c0-1.4-.1-2.8-.4-4.1H24v7.8h11a9.4 9.4 0 0 1-4.1 6.2v5h6.6c3.9-3.6 6.1-8.8 6.1-14.9z"/><path fill="#34A853" d="M24 44c5.5 0 10.1-1.8 13.5-4.9l-6.6-5c-1.8 1.2-4.1 2-6.9 2-5.3 0-9.8-3.6-11.4-8.4H5.8v5.2A20.4 20.4 0 0 0 24 44z"/><path fill="#FBBC05" d="M12.6 27.7a12 12 0 0 1 0-7.4v-5.2H5.8a20 20 0 0 0 0 17.8z"/><path fill="#EA4335" d="M24 11.9c3 0 5.6 1.1 7.7 3l5.8-5.7A19.3 19.3 0 0 0 24 4C16 4 9.1 8.6 5.8 15.1l6.8 5.2c1.6-4.8 6.1-8.4 11.4-8.4z"/></svg>
+          <span>المتابعة باستخدام Google</span>
+        </button>
+      </form>
+      <p id="order-admin-auth-message" role="status" aria-live="polite"></p>
+      <p class="settings-login-hint">اختيار الحساب بيصير في نافذة Google.</p>
+      <a class="settings-login-back" href="login.html"><span aria-hidden="true">→</span> دخول الموظفين</a>
+      <noscript>فعّل JavaScript حتى تقدر تدخل.</noscript>
+    </section>
+  </div>
 </div>
 <div id="order-admin-session-chip" hidden><span>جلسة الأدمن</span><button type="button" id="order-admin-end-session">تسجيل الخروج</button></div>
 <script type="module" src="js/order-admin-session.js?v=20261207-admin"></script>
@@ -686,7 +716,7 @@
 
         <section id="workspaceProtectedPanel" class="settings-card" aria-labelledby="workspaceToolTitle">
             <div class="workspace-lock-symbol" aria-hidden="true"><svg viewBox="0 0 64 64" fill="none"><rect x="12" y="29" width="40" height="27" rx="6"/><path d="M21 29v-7a11 11 0 1 1 22 0v7m-11 12v7"/><circle cx="32" cy="40" r="2"/></svg></div>
-            <p>هالأداة فيها بيانات مشفّرة بكلمة السر الحالية. بقية الإعدادات بتفتح بحساب Google فقط.</p>
+            <p id="workspaceProtectionNote"></p>
             <form id="workspaceMasterForm">
                 <label for="workspaceMasterPassword">كلمة مرور البيانات المشفرة</label>
                 <input id="workspaceMasterPassword" type="password" required autocomplete="current-password" dir="ltr">
@@ -696,6 +726,7 @@
         </section>
         <section id="workspaceVaultPanel" class="settings-card" aria-labelledby="workspaceToolTitle">
             <p class="workspace-vault-status" id="workspaceVaultStatus" role="status"></p>
+            <button id="workspaceVaultAction" class="btn-local btn-teal" type="button" hidden></button>
             <div id="workspaceVaultContent"></div>
         </section>
         <section id="supervisorTargetsPanel" class="settings-card">
@@ -829,6 +860,43 @@
                 <button type="button" id="reloadPharmaciesBtn" class="btn-local btn-muted"><i class="ph ph-arrows-clockwise"></i> تحديث الجدول</button>
             </div>
 
+            <div class="manual-entry-panel pharmacy-add-feature" aria-label="إضافة صيدلية جديدة">
+                <div class="pharmacy-add-heading"><span aria-hidden="true">+</span><div><h3>إضافة صيدلية جديدة</h3><p>عبّي الاسم واختار المندوب. المشرف بيتحدد تلقائيا من التوزيع.</p></div></div>
+                <div class="manual-form-grid">
+                    <div class="settings-field">
+                        <label for="newPharmacyName">اسم الصيدلية</label>
+                        <input type="text" id="newPharmacyName" class="table-input" placeholder="اسم الصيدلية">
+                    </div>
+                    <div class="settings-field">
+                        <label for="newPharmacyCode">كود الصيدلية</label>
+                        <input type="text" id="newPharmacyCode" class="table-input" placeholder="اختياري">
+                    </div>
+                    <div class="settings-field">
+                        <label for="newPharmacyRep">المندوب</label>
+                        <select id="newPharmacyRep" class="settings-select">
+                            <option value="">جاري تحميل المناديب...</option>
+                        </select>
+
+                    </div>
+                    <div class="settings-field" id="newPharmacySupervisorField" hidden>
+                        <label for="newPharmacySupervisor">مشرف مندوب "آخرين"</label>
+                        <select id="newPharmacySupervisor" class="settings-select">
+                            <option value="">اختار المشرف</option>
+                            <option>عبدالله الناطور</option><option>محمد طوالبه</option>
+                        </select>
+                    </div>
+                    <div class="settings-form-actions">
+                        <button type="button" id="addPharmacyBtn" class="btn-local btn-green"><i class="ph ph-plus"></i> إضافة الصيدلية</button>
+                    </div>
+                </div>
+                <small id="newPharmacyRoutingPreview" class="pharmacy-routing-note" role="status"></small>
+                <details class="pharmacy-add-help"><summary>كيف بينحفظ توزيع "آخرين"؟</summary>            <div class="info-panel others-routing-info">
+                <strong>مندوب "آخرين":</strong> اذا ما كان المشرف محدد بالتوزيع، اختاره للصيدلية، وسيحفظ النظام الاسم التشغيلي تلقائيًا كـ <code>آخرين - عبدالله</code> أو <code>آخرين - محمد</code> مع إبقاء نفس حساب الدخول و<code>rep_id</code>.
+            </div>
+
+</details>
+            </div>
+
             <div class="pharmacy-search-panel">
                 <label for="pharmacySearchInput">ابحث عن الصيدلية</label>
                 <input type="search" id="pharmacySearchInput" class="settings-search" autocomplete="off" placeholder="اكتب جزءًا من الاسم…" aria-controls="pharmacyMatches">
@@ -899,44 +967,7 @@
             </div>
 
 </details>
-<details class="settings-disclosure"><summary>إضافة صيدلية جديدة</summary>
-            <div class="info-panel others-routing-info">
-                <strong>مندوب "آخرين":</strong> اختر المشرف للصيدلية، وسيحفظ النظام الاسم التشغيلي تلقائيًا كـ <code>آخرين - عبدالله</code> أو <code>آخرين - محمد</code> مع إبقاء نفس حساب الدخول و<code>rep_id</code>.
-            </div>
 
-            <div class="manual-entry-panel" aria-label="إضافة صيدلية جديدة">
-                <strong><i class="ph ph-plus-circle"></i> إضافة صيدلية جديدة</strong>
-                <div class="manual-form-grid">
-                    <div class="settings-field">
-                        <label for="newPharmacyName">اسم الصيدلية</label>
-                        <input type="text" id="newPharmacyName" class="table-input" placeholder="اسم الصيدلية">
-                    </div>
-                    <div class="settings-field">
-                        <label for="newPharmacyCode">كود الصيدلية</label>
-                        <input type="text" id="newPharmacyCode" class="table-input" placeholder="اختياري">
-                    </div>
-                    <div class="settings-field">
-                        <label for="newPharmacyRep">المندوب</label>
-                        <select id="newPharmacyRep" class="settings-select">
-                            <option value="">جاري تحميل المناديب...</option>
-                        </select>
-                        <small id="newPharmacyRoutingPreview" class="pharmacy-routing-note"></small>
-                    </div>
-                    <div class="settings-field">
-                        <label for="newPharmacySupervisor">المشرف</label>
-                        <input type="text" id="newPharmacySupervisor" class="table-input" list="supervisorNamesList" placeholder="عبدالله الناطور أو محمد طوالبه">
-                    </div>
-                    <div class="settings-field">
-                        <label for="newPharmacyArea">المنطقة</label>
-                        <input type="text" id="newPharmacyArea" class="table-input" placeholder="اختياري">
-                    </div>
-                    <div class="settings-form-actions">
-                        <button type="button" id="addPharmacyBtn" class="btn-local btn-green"><i class="ph ph-plus"></i> إضافة الصيدلية</button>
-                    </div>
-                </div>
-            </div>
-
-</details>
         </section>
 
         <section id="exportPanel" class="settings-card">
@@ -1009,6 +1040,7 @@
     </datalist>
 
     <script type="module">
+        import { getDocFromServer } from './js/firestore-meter.js?v=20261006_reads1';
         import { db, collection, getDocs, deleteDoc, setDoc, doc, addDoc, updateDoc, getDoc, query, where, writeBatch } from './js/firebase.js';
 import {adminReady} from './js/order-admin-session.js?v=20261207-admin';
 await adminReady;
@@ -1389,25 +1421,36 @@ await adminReady;
             }
         };
 
+        let currentPharmacyAssignments = null;
+        const readPharmacyAssignments = async () => {
+            const snap = await getDocFromServer(doc(db, 'system_settings', 'rep_supervisor_assignments'));
+            return snap.exists() ? (snap.data()?.assignments || {}) : {};
+        };
+        const resolveNewPharmacySupervisor = (repName, assignments, entered = '') => {
+            const norm = normalizeRoutingName(repName);
+            const configured = Object.hasOwn(assignments, repName)
+                ? assignments[repName]
+                : Object.entries(assignments).find(([name]) => normalizeRoutingName(name) === norm)?.[1];
+            const defaultValue = Object.entries(repManagerMap).find(([name]) => normalizeRoutingName(name) === norm)?.[1];
+            const value = configured ?? defaultValue;
+            if (typeof value === 'string' && value.trim() && value.trim() !== '-') return canonicalSupervisorName(value);
+            return isOthersRepName(repName) && validateOthersRouting(repName, entered) ? canonicalSupervisorName(entered) : '';
+        };
         const refreshNewPharmacyRoutingPreview = () => {
             const note = document.getElementById('newPharmacyRoutingPreview');
-            if (!note) return;
-            const repId = document.getElementById('newPharmacyRep')?.value || '';
-            const baseRepName = getRepNameById(repId);
-            const supervisorName = document.getElementById('newPharmacySupervisor')?.value || '';
-            note.classList.remove('is-routed', 'needs-supervisor');
-            if (!isOthersRepName(baseRepName)) {
-                note.textContent = '';
-                return;
-            }
-            const operational = deriveOperationalRepName(baseRepName, supervisorName);
-            if (operational.includes('-')) {
-                note.textContent = `سيظهر في الطلبات: ${operational}`;
-                note.classList.add('is-routed');
-            } else {
-                note.textContent = 'حدد المشرف: عبدالله الناطور أو محمد طوالبه';
-                note.classList.add('needs-supervisor');
-            }
+            const field = document.getElementById('newPharmacySupervisorField');
+            const input = document.getElementById('newPharmacySupervisor');
+            const rep = getRepNameById(document.getElementById('newPharmacyRep')?.value || '');
+            const assigned = rep && currentPharmacyAssignments ? resolveNewPharmacySupervisor(rep, currentPharmacyAssignments) : '';
+            field.hidden = !(rep && currentPharmacyAssignments && isOthersRepName(rep) && !assigned);
+            if (field.hidden) input.value = '';
+            const supervisor = assigned || input.value;
+            note.classList.toggle('is-routed', Boolean(supervisor));
+            note.classList.toggle('needs-supervisor', Boolean(rep && !supervisor));
+            note.textContent = !rep ? '' : supervisor ? `المشرف: ${supervisor}`
+                : !currentPharmacyAssignments ? 'تعذر التحقق من التوزيع. سيتم التحقق عند الإضافة.'
+                : !field.hidden ? 'اختار المشرف لمندوب "آخرين" فقط.'
+                : 'ما في مشرف محدد لهالمندوب. راجع توزيع المشرفين.';
         };
 
         const getRepSelectOptionsHtml = (selectedValue = '') => {
@@ -2188,10 +2231,12 @@ await adminReady;
 
         async function loadRepsForSettings() {
             try {
-                const [repsSnap, pharmaciesSnap] = await Promise.all([
+                const [repsSnap, pharmaciesSnap, assignments] = await Promise.all([
                     getDocs(collection(db, `reps`)),
-                    getDocs(collection(db, `pharmacies`))
+                    getDocs(collection(db, `pharmacies`)),
+                    readPharmacyAssignments().catch(() => null)
                 ]);
+                currentPharmacyAssignments = assignments;
                 const activeIds = new Set();
                 const activeNames = new Set();
                 pharmaciesSnap.forEach(item => {
@@ -2307,24 +2352,14 @@ await adminReady;
             const codeInput = document.getElementById('newPharmacyCode');
             const repSelect = document.getElementById('newPharmacyRep');
             const supervisorInput = document.getElementById('newPharmacySupervisor');
-            const areaInput = document.getElementById('newPharmacyArea');
             const button = document.getElementById('addPharmacyBtn');
 
             const nameVal = nameInput.value.trim();
             const codeVal = codeInput.value.trim();
             const repId = repSelect.value.trim();
             const baseRepName = getRepNameById(repId);
-            const supervisorVal = resolveSupervisorForPharmacy(baseRepName, supervisorInput.value);
-            const operationalRepName = deriveOperationalRepName(baseRepName, supervisorVal);
-            const areaVal = areaInput.value.trim() || '-';
-
-            if (!nameVal || !repId) {
+            if (!nameVal || !repId || !baseRepName) {
                 window.DadDialog.alert('اسم الصيدلية واختيار المندوب حقول إجبارية.');
-                return;
-            }
-            if (!validateOthersRouting(baseRepName, supervisorVal)) {
-                window.DadDialog.alert('للمندوب "آخرين" يجب تحديد المشرف: عبدالله الناطور أو محمد طوالبه.');
-                supervisorInput.focus();
                 return;
             }
 
@@ -2333,6 +2368,16 @@ await adminReady;
             button.disabled = true;
 
             try {
+                currentPharmacyAssignments = await readPharmacyAssignments();
+                const supervisorVal = resolveNewPharmacySupervisor(baseRepName, currentPharmacyAssignments, supervisorInput.value);
+                refreshNewPharmacyRoutingPreview();
+                if (!supervisorVal || !validateOthersRouting(baseRepName, supervisorVal)) {
+                    window.DadDialog.alert(isOthersRepName(baseRepName)
+                        ? 'حدد مشرف مندوب "آخرين" قبل الإضافة.'
+                        : 'لا يوجد مشرف محدد لهالمندوب. راجع توزيع المشرفين قبل الإضافة.');
+                    return;
+                }
+                const operationalRepName = deriveOperationalRepName(baseRepName, supervisorVal);
                 const snap = await getDocs(collection(db, 'pharmacies'));
                 const duplicateByCode = codeVal && snap.docs.find(item => normalizePharmacyMergeCode(item.data()?.pharmacyCode || item.data()?.pharmacy_code || '') === normalizePharmacyMergeCode(codeVal));
                 const duplicateByName = snap.docs.find(item => normalizePharmacyMergeName(item.data()?.name || '') === normalizePharmacyMergeName(nameVal));
@@ -2351,7 +2396,7 @@ await adminReady;
                     pharmacy_code: codeVal || '-',
                     pharmacyCode: codeVal || '-',
                     supervisor: supervisorVal,
-                    area: areaVal,
+                    area: '-',
                     addedAt: new Date()
                 });
                 const syncedOrders = await syncOrdersForPharmacyRoute({
@@ -2367,7 +2412,6 @@ await adminReady;
                 codeInput.value = '';
                 repSelect.value = '';
                 supervisorInput.value = '';
-                areaInput.value = '';
                 refreshNewPharmacyRoutingPreview();
                 invalidateOperationalCaches('all');
                 const syncText = syncedOrders ? ` وتم تصحيح ربط ${syncedOrders} طلبية سابقة.` : '';
@@ -2918,7 +2962,10 @@ await adminReady;
         document.getElementById('reloadRecentPharmaciesBtn').addEventListener('click', loadRecentPharmacies);
         document.getElementById('mergeAllDuplicatePharmaciesBtn')?.addEventListener('click', event => mergeAllDuplicatePharmacies(event.currentTarget));
         document.getElementById('addPharmacyBtn').addEventListener('click', addNewPharmacy);
-        document.getElementById('newPharmacyRep')?.addEventListener('change', refreshNewPharmacyRoutingPreview);
+        document.getElementById('newPharmacyRep')?.addEventListener('change', () => {
+            document.getElementById('newPharmacySupervisor').value = '';
+            refreshNewPharmacyRoutingPreview();
+        });
         document.getElementById('newPharmacySupervisor')?.addEventListener('input', refreshNewPharmacyRoutingPreview);
         document.getElementById('pharmaciesImportBtn').addEventListener('click', importPharmacies);
         document.getElementById(`exportProductsRawBtn`).addEventListener(`click`, () => downloadCollection(`products`, `المنتجات`, true));
@@ -2958,7 +3005,7 @@ await import('./js/pharmacy-search.js?v=20260923_force_v2');
 <script type="module">
 import {adminReady} from './js/order-admin-session.js?v=20261207-admin';
 await adminReady;
-await import('./js/settings-workspace.js?v=20261215_google_menu');
+await import('./js/settings-workspace.js?v=20261215_auth_directory');
 </script>
 </body>
 </html>

@@ -44,7 +44,13 @@ async function serve() {
         if (!name || !file.startsWith(root+'/')) { res.writeHead(404).end(); return; }
         if (name === 'js/firestore-meter.js') {
             res.writeHead(200,{'content-type':types['.js']}).end(mockFirebase + `
-export const getDocFromServer=getDoc,getDocsFromServer=getDocs,getDocFromCache=getDoc,getDocsFromCache=getDocs,FieldPath={},arrayUnion=(...x)=>x,runTransaction=addDoc,serverTimestamp=()=>null;
+export const getDocFromServer=async ref=>{
+    if(ref.at(-1)!=='privateDirectoryV1') return getDoc(ref);
+    const route=new URLSearchParams(top.location.search).get('directory');
+    if(route==='ready')return {exists:()=>true,data:()=>({schema:1,entries:[{name:'Directory fixture',number:'5551234'}]})};
+    if(route==='setup')return {exists:()=>false};
+    const error=new Error('Permission denied');error.code='permission-denied';throw error;
+},getDocsFromServer=getDocs,getDocFromCache=getDoc,getDocsFromCache=getDocs,FieldPath={},arrayUnion=(...x)=>x,runTransaction=addDoc,serverTimestamp=()=>null;
 `);
             return;
         }
@@ -76,12 +82,12 @@ test('Settings cards, all tools and locked entry use one responsive workspace',a
             await page.goto(url+path);
             await page.waitForURL('**/setting*');
             assert.equal(await page.locator('html').getAttribute('data-order-admin-locked'),'');
-            assert(await page.getByRole('button',{name:'Authorize Google'}).isVisible());
+            assert(await page.getByRole('button',{name:'المتابعة باستخدام Google'}).isVisible());
             assert.equal(await page.locator('html.settings-embedded-view').count(),0,'direct links remain standalone');
             assert.equal(await page.locator('iframe').count(),0);
         }
-        async function openGoogle(path='') {
-            await page.goto(url+'setting?fixture&run='+Math.random()+path);
+        async function openGoogle(path='', directory='') {
+            await page.goto(url+'setting?fixture&run='+Math.random()+'&directory='+directory+path);
             await page.locator('html[data-settings-google-ready]').waitFor({state:'attached'});
         }
         async function openEncrypted(wrong=false) {
@@ -130,6 +136,12 @@ test('Settings cards, all tools and locked entry use one responsive workspace',a
                 await page.locator('#fcAdminControls').waitFor();
                 assert.equal(await page.locator('#fcAdminPassword').count(),0);
             }
+            if (key==='pharmacies') {
+                assert(await page.locator('#newPharmacyName').isVisible());
+                assert.equal(await page.locator('#newPharmacySupervisor').isVisible(),false);
+                assert.equal(await page.locator('#newPharmacyArea').count(),0);
+                if(process.env.SETTINGS_SHOTS)await page.screenshot({path:process.env.SETTINGS_SHOTS+'/pharmacy-new.png'});
+            }
             if (key==='bonus') await page.locator('#bonusSearch').waitFor();
             if (key==='areas'||key==='assignments') await page.locator('#'+panel+' iframe').waitFor();
 
@@ -156,9 +168,18 @@ test('Settings cards, all tools and locked entry use one responsive workspace',a
         assert.equal(await page.locator('input[type=password]:visible').count(),0);
         await openGoogle();
         await page.locator('[data-route=vault]').click();
+        await page.getByRole('button',{name:'فتح الدليل القديم مؤقتا'}).waitFor();
+        assert.equal(await page.locator('input[type=password]:visible').count(),0);
+        await page.getByRole('button',{name:'فتح الدليل القديم مؤقتا'}).click();
         await page.locator('#workspaceMasterForm').waitFor();
         assert.equal(await page.getByText('Fixture Contact').count(),0);
-        await page.locator('#workspaceBack').click();
+        await openGoogle('#vault','ready');
+        await page.getByText('Directory fixture').waitFor();
+        assert.equal(await page.locator('input[type=password]:visible').count(),0);
+        await openGoogle('#vault','setup');
+        await page.getByRole('button',{name:'نقل الدليل لمرة واحدة'}).waitFor();
+        assert.equal(await page.locator('input[type=password]:visible').count(),0);
+        await openGoogle();
         await page.setViewportSize({width:390,height:844});
         await page.locator('.workspace-tile').first().waitFor();
         assert.equal(await page.locator('.workspace-card-grid').first().evaluate(el=>getComputedStyle(el).gridTemplateColumns.split(' ').length),2);

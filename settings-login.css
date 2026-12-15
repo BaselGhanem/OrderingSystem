@@ -1,0 +1,49 @@
+body[data-settings-workspace] #order-admin-auth-shell:not([hidden]) {
+  padding:clamp(12px,4vw,50px);
+  background:radial-gradient(ellipse at 20% 80%,#d3eae4,transparent 55%),radial-gradient(ellipse at 88% 12%,#d6eceb,transparent 50%),#f1f7f7;
+}
+.settings-login-layout {
+  display:grid; grid-template-columns:1fr 1.06fr; grid-template-areas:"entry art";
+  width:min(100%,950px); min-height:485px; border:1px solid #d7e7e5;
+  background:#fff; border-radius:32px; overflow:hidden; box-shadow:0 26px 80px #17494e20;
+}
+#order-admin-auth-shell .settings-login-layout .order-admin-login-card {
+  grid-area:entry; align-self:center; width:100%; border:0; border-radius:0; box-shadow:none;
+  padding:clamp(26px,5vw,57px); text-align:start;
+}
+.settings-login-art {
+  grid-area:art; position:relative; isolation:isolate; display:flex; flex-direction:column; justify-content:space-between;
+  overflow:hidden; min-width:0; padding:31px; color:#ecfffc;
+  background:radial-gradient(at 24% 67%,#1d767a,transparent 68%),linear-gradient(135deg,#153e48,#0a2731);
+}
+.settings-login-art::before {
+  content:""; position:absolute; inset:0; z-index:-1;
+  background:repeating-linear-gradient(145deg,transparent 0 28px,#c1f3e212 29px,transparent 30px 56px);
+}
+.settings-login-art-label { display:flex; align-items:center; gap:10px; font-size:.77rem; font-weight:800; color:#c4ebe5; }
+.settings-login-art-label b { width:8px; height:8px; border-radius:50%; background:#8af9dc; box-shadow:0 0 0 4px #a0fce527; }
+.settings-login-scene { width:100%; max-height:295px; margin:auto; overflow:visible; }
+.settings-login-art-copy { display:grid; gap:6px; }
+.settings-login-art-copy strong { font-size:clamp(1.12rem,2vw,1.52rem); }
+.settings-login-art-copy span { font-size:.8rem; color:#c6e8e5; }
+.settings-login-badge { display:inline-flex; align-items:center; gap:7px; border-radius:10px; padding:6px 8px; background:#e7f5f1; color:#075f59; font-size:.76rem; font-weight:800; }
+.settings-login-badge svg { width:16px; stroke:currentColor; stroke-width:1.6; stroke-linejoin:round; stroke-linecap:round; }
+#order-admin-auth-shell .settings-login-layout h1 { margin:17px 0 9px; color:#15333d; font-size:clamp(1.55rem,3vw,2.15rem); line-height:1.29; }
+#order-admin-auth-shell .settings-login-layout p { margin:0; font-size:.96rem; color:#49636a; }
+.settings-login-layout #order-admin-authorize { display:flex; align-items:center; justify-content:center; gap:12px; min-height:51px; margin-top:23px; padding:8px 11px; border:1px solid #859594; color:#203134; background:white; border-radius:12px; font-weight:800; transition:background .18s,border-color .18s; }
+.settings-login-layout #order-admin-authorize svg { flex:none; }
+.settings-login-layout #order-admin-authorize:not(:disabled):hover { background:#eef8f7; border-color:#198787; }
+.settings-login-layout :is(a,button):focus-visible { outline:3px solid #09867e; outline-offset:3px; }
+#order-admin-auth-shell .settings-login-layout .settings-login-hint { margin-top:9px; color:#566d73; font-size:.75rem; text-align:center; }
+#order-admin-auth-shell .settings-login-layout #order-admin-auth-message:not(:empty) { margin-top:9px; padding:8px 10px; border-radius:8px; background:#f0f7f6; color:#294e53; font-size:.8rem; }
+#order-admin-auth-shell .settings-login-back { margin-top:20px; color:#075f59; font-weight:800; font-size:.85rem; text-underline-offset:4px; }
+.settings-login-back span { margin-inline-end:4px; }
+@media(max-width:690px) {
+  .settings-login-layout { width:min(100%,460px); grid-template-columns:1fr; grid-template-areas:"art" "entry"; min-height:0; border-radius:22px; }
+  .settings-login-art { min-height:130px; padding:17px 19px; gap:20px; }
+  .settings-login-scene { position:absolute; z-index:-1; inset-inline-end:-1%; inset-block-end:-28%; width:52%; opacity:.66; }
+  .settings-login-art-copy span { font-size:.69rem; }
+  #order-admin-auth-shell .settings-login-layout .order-admin-login-card { padding:23px 19px; }
+  #order-admin-auth-shell .settings-login-layout h1 { font-size:clamp(1.4rem,6vw,1.8rem); }
+}
+@media(prefers-reduced-motion:reduce){.settings-login-layout #order-admin-authorize{transition:none}}

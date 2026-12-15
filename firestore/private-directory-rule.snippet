@@ -1,0 +1,22 @@
+// Insert inside the existing match /databases/{database}/documents block.
+// First ensure EVERY overlapping allow rule excludes this document
+// (including legacy wildcard rules). Existing Firestore allow statements are ORed.
+match /orderDateAdminConfig/privateDirectoryV1 {
+  function directoryGoogleAdmin() {
+    return request.auth != null
+      && request.auth.token.firebase.sign_in_provider == 'google.com'
+      && request.auth.token.email_verified == true
+      && get(/databases/$(database)/documents/orderDateAdminConfig/enabled).data.uid == request.auth.uid;
+  }
+  allow get: if directoryGoogleAdmin();
+  allow create: if directoryGoogleAdmin()
+    && request.resource.data.keys().hasOnly(['schema','entries','createdBy','createdAt'])
+    && request.resource.data.keys().hasAll(['schema','entries','createdBy','createdAt'])
+    && request.resource.data.schema == 1
+    && request.resource.data.createdBy == request.auth.uid
+    && request.resource.data.createdAt == request.time
+    && request.resource.data.entries is list
+    && request.resource.data.entries.size() > 0
+    && request.resource.data.entries.size() <= 1000;
+  allow list, update, delete: if false;
+}

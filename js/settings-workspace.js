@@ -49,7 +49,9 @@ const embedStatus = $('workspaceEmbedStatus'), retry = $('workspaceEmbedRetry');
 const menu=$('workspaceMenu'), menuButton=$('workspaceMenuButton'), menuLinks=$('workspaceMenuLinks');
 const unlockForm=$('workspaceMasterForm'), passwordField=$('workspaceMasterPassword'), unlockStatus=$('workspaceMasterStatus'), unlockButton=$('workspaceMasterSubmit');
 const protectedPanel=$('workspaceProtectedPanel');
-const protectedTools=new Set(['vault','forecast']);
+const protectedTools=new Set(['forecast']);
+const vaultAction=$('workspaceVaultAction'), protectionNote=$('workspaceProtectionNote');
+let vaultMode='', vaultGeneration=0;
 document.documentElement.setAttribute('data-settings-google-ready','');
 const vaultContent=$('workspaceVaultContent'), vaultStatus=$('workspaceVaultStatus');
 const tools = new Map();
@@ -157,11 +159,51 @@ function openFrame(tool) {
     }, 10000);
 }
 
+function showVaultUnlock(mode) {
+    vaultMode=mode;
+    wipePassword();
+    protectionNote.textContent=mode==='migrate'
+        ? 'أدخل كلمة السر القديمة لمرة واحدة لنقل الدليل. بعد النقل بيفتح بحساب Google فقط.'
+        : 'الدليل القديم بعده مشفّر. هيدا فتح مؤقت لحد ما يتفعّل النقل.';
+    unlockButton.textContent=mode==='migrate' ? 'نقل الدليل لمرة واحدة' : 'فتح الدليل القديم';
+    $('workspaceVaultPanel').classList.remove('active');
+    protectedPanel.classList.add('active');
+    passwordField.focus();
+}
+
 async function openVault() {
+    const request=++vaultGeneration;
+    const visible=()=>active==='vault'&&request===vaultGeneration&&document.documentElement.hasAttribute('data-settings-google-ready');
+    vaultAction.hidden=true;
     vaultStatus.textContent='جاري فتح الدليل…';
     try {
-        const entries=(await readMasterVault()).filter(row=>Array.isArray(row) && row.length===2 && row.every(value=>typeof value==='string'));
-        if(active!=='vault'||!isMasterUnlocked()) return;
+        const {readDirectoryForGoogleAdmin}=await import('./settings-private-directory.js?v=20261215_1');
+        const entries=await readDirectoryForGoogleAdmin();
+        if(!visible())return;
+        if(entries){drawDirectory(entries);return;}
+        vaultStatus.textContent='الدليل الحالي بعده مشفّر. انقله لمرة واحدة حتى يفتح بحساب Google من دون كلمة سر.';
+        vaultAction.textContent='نقل الدليل لمرة واحدة';
+        vaultAction.onclick=()=>showVaultUnlock('migrate');
+        vaultAction.hidden=false;
+    } catch(error){
+        if(!visible())return;
+        if (/permission-denied/.test(error?.code||'')) {
+            if(isMasterUnlocked()) {
+                try {
+                    const entries=await readMasterVault();
+                    if(visible()&&isMasterUnlocked()){drawDirectory(entries);return;}
+                } catch (_) { if(!visible())return; }
+            }
+            vaultStatus.textContent='الدليل بحاجة تفعيل التخزين الخاص قبل ما يفتح بحساب Google وحده.';
+            vaultAction.textContent='فتح الدليل القديم مؤقتا';
+            vaultAction.onclick=()=>showVaultUnlock('legacy');
+            vaultAction.hidden=false;
+        } else vaultStatus.textContent='تعذر فتح الدليل. جرّب تحدّث الصفحة.';
+    }
+}
+function drawDirectory(rows) {
+    const entries=rows.filter(row=>Array.isArray(row)&&row.length===2&&row.every(value=>typeof value==='string'));
+    vaultAction.hidden=true;
         const input=make('input','workspace-vault-search');
         input.type='search'; input.placeholder='ابحث بالاسم أو الرقم'; input.setAttribute('aria-label','ابحث بالاسم أو الرقم');
         const list=make('div','workspace-vault-grid');
@@ -175,7 +217,7 @@ async function openVault() {
                 const copy=make('button','','نسخ الرقم'); copy.type='button';
                 copy.setAttribute('aria-label','نسخ رقم '+name);
                 copy.addEventListener('click',async()=>{
-                    if(!isMasterUnlocked()||active!=='vault') return;
+                    if(active!=='vault'||!document.documentElement.hasAttribute('data-settings-google-ready'))return;
                     try { await navigator.clipboard.writeText(number); vaultStatus.textContent='تم نسخ الرقم.'; }
                     catch (_) { vaultStatus.textContent='تعذر النسخ التلقائي. فيك تنسخ الرقم مباشرة.'; }
                 });
@@ -186,7 +228,6 @@ async function openVault() {
         input.addEventListener('input',draw);
         vaultContent.replaceChildren(input,list);
         draw();
-    } catch(error){if(active==='vault')vaultStatus.textContent=error.message;}
 }
 async function lazyTool(tool) {
     if (tool.key==='vault') return openVault();
@@ -222,6 +263,9 @@ function render(key, focus = false, force = false) {
     active = next;
     document.body.dataset.settingsTool = active;
     clearFrame();
+    vaultGeneration++;
+    vaultMode='';
+    vaultAction.hidden=true;
     vaultContent.replaceChildren();
     vaultStatus.textContent='';
     menuLinks.querySelectorAll('[data-menu-route]').forEach(item=>item.setAttribute('aria-current',item.dataset.menuRoute===active?'page':'false'));
@@ -236,6 +280,8 @@ function render(key, focus = false, force = false) {
     title.textContent = tool.label;
     if (protectedTools.has(tool.key) && !isMasterUnlocked()) {
         wipePassword();
+        protectionNote.textContent='إدارة التوقعات فيها ملف مرجعي مشفّر بكلمة السر الحالية.';
+        unlockButton.textContent='فتح الأداة';
         protectedPanel.classList.add('active');
     } else if (routeFrames.has(tool.key)) {
         embeddedPanel.classList.add('active');
@@ -268,12 +314,19 @@ $('workspaceMenuHome').addEventListener('click',()=>{menu.close();navigate('');}
 function wipePassword(){passwordField.value='';unlockStatus.textContent='';}
 unlockForm.addEventListener('submit',async event=>{
     event.preventDefault();
-    if (!protectedTools.has(active) || !passwordField.value || unlockButton.disabled) return;
-    const value=passwordField.value, target=active;
+    if ((!protectedTools.has(active)&&!(active==='vault'&&vaultMode))||!passwordField.value||unlockButton.disabled) return;
+    const value=passwordField.value,target=active,mode=vaultMode;
     passwordField.value='';
     unlockButton.disabled=true;
     unlockStatus.textContent='جاري التحقق…';
-    try { await unlockMaster(value); if (active===target) render(active,true,true); }
+    try {
+        await unlockMaster(value);
+        if(target==='vault'&&mode==='migrate'){
+            const {transferLegacyDirectory}=await import('./settings-private-directory.js?v=20261215_1');
+            await transferLegacyDirectory(await readMasterVault());
+        }
+        if(active===target)render(active,true,true);
+    }
     catch(error){unlockStatus.textContent=error.message;passwordField.focus();}
     finally{unlockButton.disabled=false;}
 });
@@ -282,7 +335,7 @@ window.addEventListener('settings:activity',renewMaster);
 window.addEventListener('settings:locked',()=>{
     resetForecast?.();
     vaultContent.replaceChildren();
-    if (protectedTools.has(active) && document.documentElement.hasAttribute('data-settings-google-ready')) render(active,false,true);
+    if ((active==='vault'||protectedTools.has(active))&&document.documentElement.hasAttribute('data-settings-google-ready')) render(active,false,true);
 });
 window.addEventListener('pageshow',event=>{if(event.persisted&&isMasterUnlocked())lockMaster();});
 $('workspaceMenuClose').addEventListener('click',()=>menu.close());
@@ -300,6 +353,8 @@ new MutationObserver(() => {
     if (document.documentElement.hasAttribute('data-order-admin-locked')) {
         document.documentElement.removeAttribute('data-settings-google-ready');
         clearFrame();
+        vaultGeneration++;
+        vaultContent.replaceChildren();
         lockMaster();
     }
 }).observe(document.documentElement,{attributes:true,attributeFilter:['data-order-admin-locked']});
