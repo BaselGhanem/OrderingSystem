@@ -1,12 +1,12 @@
 const loaders = {
-    manage: () => import(`./admin/manage.js?v=20261203_order_auth_v1`),
-    overview: () => import(`./admin/overview.js?v=20261122_app_dialog_v1`),
-    assignments: () => import(`./admin/assignments.js?v=20260913_active_reps_v1`),
-    areas: () => import(`./admin/areas.js?v=20260911`)
+    manage: () => import(`./admin/manage.js?v=20261215_fonts`),
+    overview: () => import(`./admin/overview.js?v=20261215_fonts`),
+    assignments: () => import(`./admin/assignments.js?v=20261215_fonts`),
+    areas: () => import(`./admin/areas.js?v=20261215_fonts`)
 };
 const titles = {manage: `إدارة الطلبيات`, overview: `لوحة القيادة`, assignments: `تغيير المشرف`, areas: `تدقيق المناطق`};
 const pending = new Set();
-async function loadTool(key) {
+export async function loadTool(key) {
     const host = document.querySelector(`[data-tool-host="${key}"]`);
     if (!host || host.querySelector(`iframe`) || pending.has(key)) return;
     pending.add(key);
@@ -50,14 +50,16 @@ function activate() {
         if (target) { target.click(); loadTool(key); }
     }
 }
-document.querySelectorAll(`.tab-button`).forEach(tab => tab.addEventListener(`click`, () => {
-    if (tab.dataset.tool) {
-        history.replaceState(null, ``, `#${tab.dataset.tool}`);
-        loadTool(tab.dataset.tool);
-    } else if (location.hash) history.replaceState(null, ``, location.pathname + location.search);
-}));
-window.addEventListener(`hashchange`, activate);
-activate();
+if (!document.body.hasAttribute('data-settings-workspace')) {
+    document.querySelectorAll(`.tab-button`).forEach(tab => tab.addEventListener(`click`, () => {
+        if (tab.dataset.tool) {
+            history.replaceState(null, ``, `#${tab.dataset.tool}`);
+            loadTool(tab.dataset.tool);
+        } else if (location.hash) history.replaceState(null, ``, location.pathname + location.search);
+    }));
+    window.addEventListener(`hashchange`, activate);
+    activate();
+}
 // Mobile editors use labelled cards; all original inputs and actions remain in place.
 function labelRows() {
     document.querySelectorAll(`.settings-table`).forEach(table => {

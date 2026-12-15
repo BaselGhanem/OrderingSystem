@@ -10,7 +10,7 @@ export default `<!DOCTYPE html>
   <title>Basel | إدارة حالات الطلبيات</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Almarai:wght@300;400;700;800&family=Inter:wght@500;600;700;800;900&display=swap" rel="stylesheet">
+
 
   <style>
     :root {
@@ -1041,6 +1041,7 @@ export default `<!DOCTYPE html>
 <link rel="stylesheet" href="admin-responsive.css?v=20260911">
 <link rel="stylesheet" href="app-dialog.css?v=20261203_order_auth_v1">
 <script src="js/app-dialog.js?v=20261203_order_auth_v1"></script>
+<link rel="stylesheet" href="ordering-typography.css?v=20261215_1">
 </head>
 
 <body class="admin-embedded">

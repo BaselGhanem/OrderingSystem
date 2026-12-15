@@ -16,6 +16,7 @@ export default `<!DOCTYPE html>
     .note{margin-top:18px;color:var(--muted);font-size:.92rem;line-height:1.7}@media(max-width:640px){.shell{margin:18px auto}.top{align-items:flex-start}.grid{grid-template-columns:1fr}.card{border-radius:18px}.save{width:100%;flex:auto}}
   </style>
 <link rel="stylesheet" href="admin-responsive.css?v=20260911">
+<link rel="stylesheet" href="ordering-typography.css?v=20261215_1">
 </head>
 <body class="admin-embedded">
   <main class="shell">

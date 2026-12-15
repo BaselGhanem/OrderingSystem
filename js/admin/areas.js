@@ -5,7 +5,7 @@ export default `<!DOCTYPE html>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes">
     <title>تدقيق مناطق الصيدليات | DAR ALDAWAA</title>
-    <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800&display=swap" rel="stylesheet">
+
     <script src="https://unpkg.com/@phosphor-icons/web"></script>
     <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
     <link rel="stylesheet" href="style.css?v=20260629_audit_dynamic_notes_fix1">
@@ -442,6 +442,7 @@ export default `<!DOCTYPE html>
         }
     </style>
 <link rel="stylesheet" href="admin-responsive.css?v=20260911">
+<link rel="stylesheet" href="ordering-typography.css?v=20261215_1">
 </head>
 <body class="admin-embedded">
     <main class="area-shell">

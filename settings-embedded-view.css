@@ -1,0 +1,21 @@
+html.settings-embedded-view:not([data-order-admin-locked]) #order-admin-session-chip,
+html.settings-embedded-view .bg-shapes,
+html.settings-embedded-view #installAppFab { display: none !important; }
+html.settings-embedded-view body { background: #f8fbfc; }
+html.settings-embedded-view body[data-page="audit"] .audit-shell {
+    width: calc(100% - clamp(16px, 4vw, 34px));
+    margin: 12px auto 20px;
+}
+html.settings-embedded-view .audit-shell .audit-hero {
+    grid-template-columns: minmax(0, 1fr) auto; gap: 16px; padding: 14px 18px;
+}
+html.settings-embedded-view .audit-title h1 { font-size: clamp(1.1rem, 3vw, 1.5rem); }
+html.settings-embedded-view .audit-logo-wrap,
+html.settings-embedded-view .audit-eyebrow,
+html.settings-embedded-view .audit-nav-pair { display: none !important; }
+html.settings-embedded-vault main { margin: 12px auto; padding-inline: 12px; }
+html.settings-embedded-vault main > header nav a { display: none; }
+@media (max-width: 700px) {
+    html.settings-embedded-view .audit-shell .audit-hero { grid-template-columns: minmax(0, 1fr); }
+}
+html.settings-audit-redirect { visibility:hidden; }

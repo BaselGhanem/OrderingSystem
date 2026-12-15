@@ -4,8 +4,8 @@
     <link rel="icon" href="favicon.ico?v=20260629_audit_dynamic_notes_fix1">
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes">
-    <title>إعدادات الموقع | DAR ALDAWAA</title>
-    <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800&display=swap" rel="stylesheet">
+    <title>مركز إدارة الطلبيات | DAR ALDAWAA</title>
+
     <script src="https://unpkg.com/@phosphor-icons/web"></script>
     <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
     <link rel="stylesheet" href="style.css?v=20260923_force_v2">
@@ -612,8 +612,10 @@
 <script src="js/app-dialog.js?v=20261122_app_dialog_v1"></script>
 <style>html[data-order-admin-locked] body > :not(#order-admin-auth-shell){display:none!important}</style>
 <link rel="stylesheet" href="order-admin-session.css?v=20261207-admin">
+<link rel="stylesheet" href="settings-workspace.css?v=20261215_2">
+<link rel="stylesheet" href="ordering-typography.css?v=20261215_1">
 </head>
-<body><div id="order-admin-auth-shell" lang="ar" dir="rtl">
+<body data-settings-workspace><div id="order-admin-auth-shell" lang="ar" dir="rtl">
   <section class="order-admin-login-card">
     <div class="order-admin-label">نظام الطلبيات · دخول خاص</div>
     <h1>صفحات الأدمن</h1>
@@ -631,36 +633,69 @@
 
     <div class="bg-shapes"><div class="shape shape-1"></div><div class="shape shape-2"></div></div>
 
+    <main id="workspaceMasterGate" aria-labelledby="workspaceMasterTitle">
+        <div class="workspace-lock-symbol" aria-hidden="true"><svg viewBox="0 0 64 64" fill="none"><rect x="12" y="29" width="40" height="27" rx="6"/><path d="M21 29v-7a11 11 0 1 1 22 0v7m-11 12v7"/><circle cx="32" cy="40" r="2"/></svg></div>
+        <p>نظام الطلبيات</p><h1 id="workspaceMasterTitle">فتح مركز الإدارة</h1><p>كلمة مرور واحدة لكل أدوات الإدارة.</p>
+        <form id="workspaceMasterForm">
+            <label for="workspaceMasterPassword">كلمة مرور الإدارة</label>
+            <input id="workspaceMasterPassword" type="password" required autocomplete="current-password" dir="ltr">
+            <button id="workspaceMasterSubmit" type="submit">فتح مركز الإدارة</button>
+            <p id="workspaceMasterStatus" role="status"></p>
+        </form>
+    </main>
+    <script type="module">
+        import {adminReady} from './js/order-admin-session.js?v=20261207-admin';
+        await adminReady;
+        await import('./js/settings-master-gate.js?v=20261215_2');
+    </script>
     <div class="settings-shell">
-        <header class="settings-header glass-panel">
-            <div class="settings-title">
-                <img src="https://www.dadgroup.com/wp-content/uploads/2023/11/uplift-dad-website-05.png" alt="Dar Al Dawaa Logo">
-                <div>
-                    <h1>إعدادات الموقع</h1>
-                    <p>مركز واحد لإدارة الأصناف، الصيدليات، التصدير، وأرشفة البيانات القديمة.</p>
-                </div>
+        <div class="workspace-topbar">
+            <button id="workspaceMenuButton" type="button" aria-haspopup="dialog" aria-controls="workspaceMenu"><svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h12"/></svg> القايمة</button>
+            <button id="workspaceLock" type="button">قفل مركز الإدارة</button>
+        </div>
+        <dialog class="workspace-menu" id="workspaceMenu" aria-labelledby="workspaceMenuTitle">
+            <header><h2 id="workspaceMenuTitle">أدوات الإدارة</h2><button id="workspaceMenuClose" type="button" aria-label="سكر القايمة">×</button></header>
+            <nav id="workspaceMenuLinks" aria-label="التنقل بين الوظائف"></nav>
+        </dialog>
+        <header class="workspace-hero" id="workspaceHero">
+            <div class="workspace-hero-copy">
+                <div class="workspace-kicker"><span></span> نظام الطلبيات <b>/</b> مركز الإدارة</div>
+                <h1>مركز إدارة الطلبيات</h1>
+                <p>الأصناف، الصيدليات، التدقيق وباقي أدوات الإدارة في مكان واحد.</p>
             </div>
-            <div class="settings-actions">
-<a href="pass.html" class="settings-action-btn btn-teal"><i class="ph ph-lock-key"></i> الصفحة السرية</a>
-<a href="audit.html" class="settings-action-btn btn-teal"><i class="ph ph-shield-check"></i> التدقيق</a>
-                <a href="reports.html" class="settings-action-btn btn-muted"><i class="ph ph-chart-line-up"></i> التقارير</a>
-                <a href="index.html?switch=1" class="settings-action-btn"><i class="ph ph-house"></i> الرئيسية</a>
-            </div>
+            <a class="workspace-home-link" href="index.html?switch=1">رجوع إلى النظام <span aria-hidden="true">↖</span></a>
+            <svg class="workspace-hero-art" aria-hidden="true" viewBox="0 0 270 180" fill="none">
+                <path d="M14 139 128 73l127 73-114 66zM14 118l114-66 127 73-114 66z" stroke="#609a9d" stroke-opacity=".48"/>
+                <path d="m42 107 94-54 92 53-94 54z" fill="#1c777b" stroke="#5fe2d5"/>
+                <path d="m42 107 92 53v14l-92-53z" fill="#094e54"/><path d="m134 160 94-54v14l-94 54z" fill="#166268"/>
+                <path d="m66 100 38-22 35 20-38 22zm48-28 25-14 35 20-25 15zm-2 54 38-22 35 20-38 22zm48-28 25-14 35 20-25 15z" fill="#8ff5e3" fill-opacity=".85"/>
+                <path d="M134 42V16m0 6h53m-94 46V41H65m122 37V56h48" stroke="#b8fce9" stroke-dasharray="3 5"/>
+                <circle cx="134" cy="16" r="4" fill="#b8fce9"/><circle cx="235" cy="56" r="4" fill="#f5c479"/>
+                <circle cx="65" cy="41" r="4" fill="#b8fce9"/><circle cx="187" cy="22" r="3" fill="#f5c479"/>
+            </svg>
         </header>
+        <div id="workspaceCatalog">
+            <div class="workspace-toolbar">
+                <div><h2 tabindex="-1" id="workspaceCatalogTitle">كل الوظائف</h2><p>اختار بطاقة لفتح الأداة.</p></div>
+                <label class="workspace-search"><svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m16 16 4 4"/></svg><input type="search" id="workspaceSearch" autocomplete="off" placeholder="ابحث عن وظيفة…" aria-label="ابحث عن وظيفة"></label>
+            </div>
+            <div id="workspaceGroups"></div>
+            <p id="workspaceNoResults" class="workspace-no-results" role="status" hidden>ما في وظائف مطابقة. جرّب كلمة ثانية.</p>
+        </div>
+        <header class="workspace-tool-bar" id="workspaceToolBar" hidden>
+            <button type="button" id="workspaceBack"><span aria-hidden="true">→</span> كل الوظائف</button>
+            <h2 id="workspaceToolTitle" tabindex="-1"></h2>
+        </header>
+        <section id="workspaceEmbeddedPanel" class="settings-card workspace-embedded" aria-labelledby="workspaceToolTitle">
+            <p id="workspaceEmbedStatus" role="status"></p>
+            <div id="workspaceEmbedHost"></div>
+            <button type="button" id="workspaceEmbedRetry" hidden>إعادة تحميل الأداة</button>
+        </section>
 
-        <nav class="settings-tabs" aria-label="أقسام إعدادات الموقع">
-            <button type="button" class="tab-button" data-target="forecastAdminPanel">توقعات المبيعات</button>
-<button type="button" class="tab-button" data-target="regularBonusPanel">البونص المنتظم</button>
-            <button type="button" class="tab-button active" data-target="productsPanel"><i class="ph ph-package"></i> الأصناف</button>
-            <button type="button" class="tab-button" data-target="pharmaciesPanel"><i class="ph ph-storefront"></i> الصيدليات</button>
-            <button type="button" class="tab-button" data-target="supervisorTargetsPanel"><i class="ph ph-crosshair"></i> تارجت المشرفين</button>
-            <button type="button" class="tab-button" data-target="exportPanel"><i class="ph ph-download-simple"></i> التصدير</button>
-            <button type="button" class="tab-button" data-target="oldOrdersPanel"><i class="ph ph-archive-box"></i> الطلبيات السابقة</button>
-            <button type="button" class="tab-button" data-target="oldReturnsPanel"><i class="ph ph-arrow-counter-clockwise"></i> المرتجعات السابقة</button>
-            <button type="button" class="tab-button" data-target="assignmentsPanel" data-tool="assignments">المشرفون</button>
-            <button type="button" class="tab-button" data-target="areasPanel" data-tool="areas">تدقيق المناطق</button>
-        </nav>
-
+        <section id="workspaceVaultPanel" class="settings-card" aria-labelledby="workspaceToolTitle">
+            <p class="workspace-vault-status" id="workspaceVaultStatus" role="status"></p>
+            <div id="workspaceVaultContent"></div>
+        </section>
         <section id="supervisorTargetsPanel" class="settings-card">
             <div class="card-heading">
                 <div>
@@ -697,67 +732,13 @@
 <section id="regularBonusPanel" class="settings-card"></section>
         <section id="assignmentsPanel" class="settings-card"><div class="admin-tool-host" data-tool-host="assignments"></div></section>
         <section id="areasPanel" class="settings-card"><div class="admin-tool-host" data-tool-host="areas"></div></section>
-        <section id="productsPanel" class="settings-card active">
+        <section id="productsPanel" class="settings-card">
             <div class="card-heading">
                 <div>
-                    <h2><i class="ph ph-package"></i> إدارة وتحديث الأصناف</h2>
-                    <p>تحديث شامل عبر Excel أو تعديل وحذف مباشر من جدول المنتجات الحالي.</p>
+                    <h2><i class="ph ph-package"></i> الأصناف</h2>
+                    <p>ابحث عن صنف وعدّل بياناته مباشرة.</p>
                 </div>
                 <button type="button" id="reloadProductsBtn" class="btn-local btn-muted"><i class="ph ph-arrows-clockwise"></i> تحديث الجدول</button>
-            </div>
-
-            <div class="products-workflow-panel">
-                <div class="info-panel">
-                    <strong><i class="ph ph-microsoft-excel-logo"></i> أسرع طريقة لتعديل الأصناف:</strong>
-                    نزّل ملف الأصناف كما هو من Firebase، عدّل <code>name</code> أو <code>code</code> أو <code>productCode</code> أو <code>price</code>، ثم ارفع نفس الملف. النظام يحدث السجلات حسب <code>Document_ID</code> ولا يحذف أي صنف غير موجود في الملف. إذا تغيّر كود الصنف، سيتم تبديل الكود القديم بالجديد داخل الطلبيات الموجودة فقط، بدون تعديل السعر أو الكمية أو الإجمالي.
-                </div>
-                <div class="workflow-steps">
-                    <div class="workflow-step"><span>1</span><div>تنزيل ملف الأصناف الحالي من قاعدة البيانات.</div></div>
-                    <div class="workflow-step"><span>2</span><div>تعديل الاسم أو الكود أو السعر داخل Excel فقط.</div></div>
-                    <div class="workflow-step"><span>3</span><div>رفع نفس الملف لتحديث Firebase مباشرة. تغيير الكود ينعكس على كودات الطلبيات القديمة فقط.</div></div>
-                </div>
-                <div class="upload-panel">
-                    <strong>تعديل الأصناف بدون حذف البيانات القديمة</strong>
-                    <div class="bulk-actions-grid">
-                        <button type="button" id="downloadProductsEditableBtn" class="btn-local btn-green"><i class="ph ph-download-simple"></i> تنزيل الأصناف للتعديل</button>
-                        <input type="file" id="productsPatchFile" accept=".xlsx, .xls">
-                        <button type="button" id="productsPatchImportBtn" class="btn-local btn-teal"><i class="ph ph-upload-simple"></i> رفع نفس الملف بعد التعديل</button>
-                    </div>
-                </div>
-                <details class="danger-details">
-                    <summary><i class="ph ph-warning-diamond"></i> استبدال كامل لقائمة الأصناف — استخدمه فقط عند بناء القائمة من الصفر</summary>
-                    <div class="upload-panel">
-                        <strong>هذا الخيار يحذف كل الأصناف الحالية ثم يرفع الملف الجديد.</strong>
-                        <div class="file-row">
-                            <input type="file" id="productsExcelFile" accept=".xlsx, .xls">
-                            <button type="button" id="productsImportBtn" class="btn-local btn-red"><i class="ph ph-upload-simple"></i> استبدال كامل للأصناف</button>
-                        </div>
-                        <div class="danger-panel">
-                            الأعمدة المدعومة: <code>Document_ID</code>، <code>name</code>، <code>code</code>، <code>Product Code</code>، <code>productCode</code>، <code>price</code>. هذا الخيار خطر لأنه يمسح المنتجات غير الموجودة في الملف.
-                        </div>
-                    </div>
-                </details>
-            </div>
-
-            <div class="manual-entry-panel" aria-label="إضافة صنف جديد">
-                <strong><i class="ph ph-plus-circle"></i> إضافة صنف جديد</strong>
-                <div class="manual-form-grid">
-                    <div class="settings-field">
-                        <label for="newProductName">اسم الصنف</label>
-                        <input type="text" id="newProductName" class="table-input" placeholder="مثال: Product Name">
-                    </div>
-                    <div class="settings-field">
-                        <label for="newProductCode">كود الصنف</label>
-                        <input type="text" id="newProductCode" class="table-input" placeholder="مثال: P-001">
-                    </div>
-                    <div class="settings-field">
-                        <label for="newProductPrice">السعر</label>
-                        <input type="number" id="newProductPrice" class="table-input" min="0" step="0.01" value="0.00">
-                    </div>
-                    <div class="settings-form-actions">
-                        <button type="button" id="addProductBtn" class="btn-local btn-green"><i class="ph ph-plus"></i> إضافة الصنف</button>
-                    </div>
-                </div>
             </div>
 
             <div id="productsStatus" class="status-box"></div>
@@ -786,32 +767,65 @@
                     </tbody>
                 </table>
             </div>
+            <div class="workspace-data-actions" aria-label="اجراءات الأصناف">
+                <details class="settings-disclosure"><summary>إضافة صنف جديد</summary>
+            <div class="manual-entry-panel" aria-label="إضافة صنف جديد">
+                <div class="manual-form-grid">
+                    <div class="settings-field">
+                        <label for="newProductName">اسم الصنف</label>
+                        <input type="text" id="newProductName" class="table-input" placeholder="مثال: Product Name">
+                    </div>
+                    <div class="settings-field">
+                        <label for="newProductCode">كود الصنف</label>
+                        <input type="text" id="newProductCode" class="table-input" placeholder="مثال: P-001">
+                    </div>
+                    <div class="settings-field">
+                        <label for="newProductPrice">السعر</label>
+                        <input type="number" id="newProductPrice" class="table-input" min="0" step="0.01" value="0.00">
+                    </div>
+                    <div class="settings-form-actions">
+                        <button type="button" id="addProductBtn" class="btn-local btn-green"><i class="ph ph-plus"></i> إضافة الصنف</button>
+                    </div>
+                </div>
+            </div>
+
+                </details>
+                <details class="settings-disclosure"><summary>تعديل الأصناف من Excel</summary>
+                <div class="upload-panel">
+                    <p class="tool-helper">نزّل الملف، عدّل الاسم أو الكود أو السعر، وبعدين ارفع الملف نفسه. لا تغيّر <code>Document_ID</code>.</p><p class="tool-helper">السجلات الغايبة من الملف ما بتنحذف. تعديل كود الصنف بينعكس على كوده في الطلبيات القديمة، من دون تغيير السعر أو الكمية أو الإجمالي.</p>
+                    <div class="bulk-actions-grid">
+                        <button type="button" id="downloadProductsEditableBtn" class="btn-local btn-green"><i class="ph ph-download-simple"></i> تنزيل الأصناف للتعديل</button>
+                        <input type="file" id="productsPatchFile" accept=".xlsx, .xls">
+                        <button type="button" id="productsPatchImportBtn" class="btn-local btn-teal"><i class="ph ph-upload-simple"></i> رفع نفس الملف بعد التعديل</button>
+                    </div>
+                </div>
+                </details>
+                <details class="settings-disclosure workspace-advanced"><summary>خيارات متقدمة</summary>
+                <details class="danger-details">
+                    <summary><i class="ph ph-warning-diamond"></i> استبدال كامل لقائمة الأصناف — استخدمه فقط عند بناء القائمة من الصفر</summary>
+                    <div class="upload-panel">
+                        <strong>هذا الخيار يحذف كل الأصناف الحالية ثم يرفع الملف الجديد.</strong>
+                        <div class="file-row">
+                            <input type="file" id="productsExcelFile" accept=".xlsx, .xls">
+                            <button type="button" id="productsImportBtn" class="btn-local btn-red"><i class="ph ph-upload-simple"></i> استبدال كامل للأصناف</button>
+                        </div>
+                        <div class="danger-panel">
+                            الأعمدة المدعومة: <code>Document_ID</code>، <code>name</code>، <code>code</code>، <code>Product Code</code>، <code>productCode</code>، <code>price</code>. هذا الخيار خطر لأنه يمسح المنتجات غير الموجودة في الملف.
+                        </div>
+                    </div>
+                </details>
+                </details>
+            </div>
         </section>
 
         <section id="pharmaciesPanel" class="settings-card">
             <div class="card-heading">
                 <div>
-                    <h2><i class="ph ph-storefront"></i> إدارة وتحديث الصيدليات</h2>
-                    <p>تحديث شامل عبر Excel أو إضافة وتعديل وحذف مباشر مع ربط كل صيدلية بالمندوب المسؤول عنها.</p>
+                    <h2><i class="ph ph-storefront"></i> الصيدليات</h2>
+                    <p>ابحث عن صيدلية وراجع بياناتها وتوزيعها.</p>
                 </div>
                 <button type="button" id="reloadPharmaciesBtn" class="btn-local btn-muted"><i class="ph ph-arrows-clockwise"></i> تحديث الجدول</button>
             </div>
-
-            <section class="recent-pharmacies-panel" aria-labelledby="recentPharmaciesTitle">
-                <div class="recent-pharmacies-heading">
-                    <div>
-                        <h3 id="recentPharmaciesTitle"><i class="ph ph-clock-counter-clockwise"></i> الصيدليات المضافة مؤخراً</h3>
-                        <p>آخر 10 صيدليات جديدة، مرتبة من الأحدث إلى الأقدم.</p>
-                    </div>
-                    <button type="button" id="reloadRecentPharmaciesBtn" class="btn-local btn-small btn-muted"><i class="ph ph-arrows-clockwise"></i> تحديث القائمة</button>
-                </div>
-                <div class="table-wrap" style="margin-top:0;">
-                    <table class="settings-table recent-pharmacies-table">
-                        <thead><tr><th>اسم الصيدلية</th><th>كود الصيدلية</th><th>المندوب</th><th>المشرف</th><th>المنطقة</th><th>تاريخ الإضافة</th></tr></thead>
-                        <tbody id="recentPharmaciesTableBody"><tr><td colspan="6" style="text-align:center;color:#64748b;">جاري تحميل الصيدليات المضافة مؤخراً...</td></tr></tbody>
-                    </table>
-                </div>
-            </section>
 
             <div class="pharmacy-search-panel">
                 <label for="pharmacySearchInput">ابحث عن الصيدلية</label>
@@ -819,9 +833,6 @@
                 <p id="pharmacySearchStatus" role="status" aria-live="polite">ابدأ بكتابة اسم الصيدلية لعرض الخيارات المطابقة.</p>
                 <div id="pharmacyMatches" class="pharmacy-matches"></div>
                 <button type="button" id="morePharmaciesBtn" class="btn-local btn-muted" hidden>عرض المزيد من النتائج</button>
-            </div>
-            <div class="info-panel others-routing-info">
-                <strong>مندوب "آخرين":</strong> اختر المشرف للصيدلية، وسيحفظ النظام الاسم التشغيلي تلقائيًا كـ <code>آخرين - عبدالله</code> أو <code>آخرين - محمد</code> مع إبقاء نفس حساب الدخول و<code>rep_id</code>.
             </div>
             <div id="pharmaciesStatus" class="status-box"></div>
             <div class="table-wrap pharmacies-table-wrap">
@@ -843,6 +854,24 @@
                 </table>
             </div>
 
+<details class="settings-disclosure"><summary>الصيدليات المضافة مؤخرا</summary>
+            <section class="recent-pharmacies-panel" aria-labelledby="recentPharmaciesTitle">
+                <div class="recent-pharmacies-heading">
+                    <div>
+                        <h3 id="recentPharmaciesTitle"><i class="ph ph-clock-counter-clockwise"></i> الصيدليات المضافة مؤخراً</h3>
+                        <p>آخر ١٠ صيدليات مضافة.</p>
+                    </div>
+                    <button type="button" id="reloadRecentPharmaciesBtn" class="btn-local btn-small btn-muted"><i class="ph ph-arrows-clockwise"></i> تحديث القائمة</button>
+                </div>
+                <div class="table-wrap" style="margin-top:0;">
+                    <table class="settings-table recent-pharmacies-table">
+                        <thead><tr><th>اسم الصيدلية</th><th>كود الصيدلية</th><th>المندوب</th><th>المشرف</th><th>المنطقة</th><th>تاريخ الإضافة</th></tr></thead>
+                        <tbody id="recentPharmaciesTableBody"><tr><td colspan="6" style="text-align:center;color:#64748b;">جاري تحميل الصيدليات المضافة مؤخراً...</td></tr></tbody>
+                    </table>
+                </div>
+            </section>
+
+</details>
 <details class="settings-disclosure" id="pharmacyMergeTool"><summary>معالجة ودمج الصيدليات المكررة حسب الكود</summary>
             <div class="warning-panel" style="margin-top:14px;">
                 <strong><i class="ph ph-warning"></i> دمج شامل بضغطة واحدة:</strong>
@@ -869,6 +898,10 @@
 
 </details>
 <details class="settings-disclosure"><summary>إضافة صيدلية جديدة</summary>
+            <div class="info-panel others-routing-info">
+                <strong>مندوب "آخرين":</strong> اختر المشرف للصيدلية، وسيحفظ النظام الاسم التشغيلي تلقائيًا كـ <code>آخرين - عبدالله</code> أو <code>آخرين - محمد</code> مع إبقاء نفس حساب الدخول و<code>rep_id</code>.
+            </div>
+
             <div class="manual-entry-panel" aria-label="إضافة صيدلية جديدة">
                 <strong><i class="ph ph-plus-circle"></i> إضافة صيدلية جديدة</strong>
                 <div class="manual-form-grid">
@@ -976,7 +1009,9 @@
     <script type="module">
         import { db, collection, getDocs, deleteDoc, setDoc, doc, addDoc, updateDoc, getDoc, query, where, writeBatch } from './js/firebase.js';
 import {adminReady} from './js/order-admin-session.js?v=20261207-admin';
+import {settingsUnlocked} from './js/settings-master-session.js?v=20261215_2';
 await adminReady;
+await settingsUnlocked;
 
         const repManagerMap = {
             "مراد عمر": "محمد طوالبه", "مؤيد الزعبي": "محمد طوالبه", "محمد عبدربه": "محمد طوالبه",
@@ -1679,16 +1714,6 @@ await adminReady;
             };
             reader.onerror = reject;
             reader.readAsArrayBuffer(file);
-        });
-
-        document.querySelectorAll('.tab-button').forEach((button) => {
-            button.addEventListener('click', async () => {
-                document.querySelectorAll('.tab-button').forEach(btn => btn.classList.remove('active'));
-                document.querySelectorAll('.settings-card').forEach(panel => panel.classList.remove('active'));
-                button.classList.add('active');
-                document.getElementById(button.dataset.target)?.classList.add('active');
-
-            });
         });
 
         function renderProductsTable() {
@@ -2905,31 +2930,40 @@ await adminReady;
         document.getElementById(`saveSupervisorTargetsBtn`).addEventListener(`click`, saveSupervisorTargets);
         document.getElementById(`supervisorTargetMonth`).addEventListener(`change`, loadSupervisorTargetsForSettings);
 
-        const loadAdminSettings = () => Promise.all([loadProducts(), loadRepsForSettings(), loadSupervisorTargetsForSettings(), loadRecentPharmacies()]);
-        if(document.readyState==='loading')window.addEventListener('DOMContentLoaded',loadAdminSettings,{once:true});
-        else loadAdminSettings();
+        const loadOnFirstOpen = {
+            products: loadProducts,
+            pharmacies: () => Promise.all([loadRepsForSettings(), loadRecentPharmacies()]),
+            targets: loadSupervisorTargetsForSettings
+        };
+        const startedPanels = new Set();
+        function prepareSettingsPanel(event) {
+            const route = event.detail?.key;
+            const load = loadOnFirstOpen[route];
+            if (!load || startedPanels.has(route)) return;
+            startedPanels.add(route);
+            Promise.resolve().then(load).catch(error => {
+                startedPanels.delete(route);
+                console.error('Could not load settings tool', route, error);
+            });
+        }
+        window.addEventListener('settings:opened', prepareSettingsPanel);
+        const activeKey = document.body.dataset.settingsTool;
+        if (activeKey) prepareSettingsPanel({detail:{key:activeKey}});
     </script>
 <script type="module">
 import {adminReady} from './js/order-admin-session.js?v=20261207-admin';
+import {settingsUnlocked} from './js/settings-master-session.js?v=20261215_2';
 await adminReady;
-await import('./js/admin-hub.js?v=20261203_order_auth_v1');
-</script>
-<script type="module">
-import {adminReady} from './js/order-admin-session.js?v=20261207-admin';
-await adminReady;
+await settingsUnlocked;
 await import('./js/pharmacy-search.js?v=20260923_force_v2');
 </script>
 <script type="module">
 import {adminReady} from './js/order-admin-session.js?v=20261207-admin';
+import {settingsUnlocked} from './js/settings-master-session.js?v=20261215_2';
 await adminReady;
-await import('./js/regular-bonus-admin.js?v=20261001_review1');
+await settingsUnlocked;
+await import('./js/settings-workspace.js?v=20261215_2');
 </script>
-<script type="module">
-import {adminReady} from './js/order-admin-session.js?v=20261207-admin';
-await adminReady;
-await import('./js/forecast-admin.js?v=20261122_app_dialog_v1');
-</script>
-<a href="read-diagnostics.html" style="display:block;margin:20px;text-align:center;color:#099999;font-weight:bold">تشخيص قراءات Firestore</a>
 </body>
 </html>
 

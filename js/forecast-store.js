@@ -1,3 +1,4 @@
+import {isMasterUnlocked,decryptWithMaster} from './settings-master-session.js?v=20261215_2';
 import { db } from './firebase.js';
 import { collection, doc, query, orderBy, documentId, limit, startAfter, getDocFromServer, getDocsFromServer, getDocFromCache, getDocsFromCache, FieldPath, arrayUnion, setDoc, writeBatch, runTransaction, serverTimestamp } from './firestore-meter.js?v=20261006_reads1';
 import { ammanMonth, validMonth, repDocumentId, resolveRoutes, eligibleRows, isComplete, permitActive, progress } from './forecast-core.js?v=20261102_monthly_append_v2';
@@ -31,13 +32,14 @@ export async function unlockAdmin(password) {
     catch { throw new Error(`كلمة مرور الإدارة غير صحيحة`); }
     adminPassword = password;
 }
-function requireAdmin() { if (!adminPassword) throw new Error(`افتح إدارة التوقعات بكلمة مرور الصفحة السرية أولا`); }
+function requireAdmin() { if (!adminPassword && !isMasterUnlocked()) throw new Error(`افتح إدارة التوقعات بكلمة مرور الصفحة السرية أولا`); }
 export function lockAdmin() { adminPassword = ``; }
 export async function attachedBaseline() {
     requireAdmin();
     const response = await fetch(`forecast-baseline.enc.json?v=20261006_reads1`, { cache: `no-store` });
     if (!response.ok) throw new Error(`تعذر تحميل الملف المرفق`);
-    return decryptPayload(await response.json(), adminPassword);
+    const payload = await response.json();
+    return isMasterUnlocked() ? decryptWithMaster(payload) : decryptPayload(payload,adminPassword);
 }
 const rows = snapshot => snapshot.docs.map(item => ({ ...item.data(), id: item.id }));
 const pendingReads = new Map();

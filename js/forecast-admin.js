@@ -1,11 +1,11 @@
-import { mountForecast } from './forecast-ui.js?v=20261122_app_dialog_v1';
+import { mountForecast } from './forecast-ui.js?v=20261215_master2';
 const host = document.getElementById(`forecastAdminPanel`);
 let loaded = false;
-async function mount() {
+export async function mount({masterMode=false}={}) {
     if (!host || loaded) return;
     loaded = true;
-    try { await mountForecast(host, { mode: `admin` }); }
+    try { await mountForecast(host, { mode: `admin`, masterMode }); }
     catch (error) { host.textContent = `تعذر فتح إدارة التوقعات: ${error.message}`; loaded = false; }
 }
-document.querySelector(`[data-target="forecastAdminPanel"]`)?.addEventListener(`click`, mount);
-if (location.hash === `forecast`) { document.querySelector(`[data-target="forecastAdminPanel"]`)?.click(); mount(); }
+document.querySelector(`[data-target="forecastAdminPanel"]`)?.addEventListener(`click`, () => mount());
+if (!document.body.hasAttribute("data-settings-workspace") && location.hash === "#forecast") { document.querySelector(`[data-target="forecastAdminPanel"]`)?.click(); mount(); }

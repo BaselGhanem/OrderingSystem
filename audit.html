@@ -1,6 +1,7 @@
 <!DOCTYPE html>
 <html data-order-admin-locked lang="ar" dir="rtl">
-<head>
+<head><script src="js/settings-embedded-view.js?v=20261215_2"></script>
+<link rel="stylesheet" href="settings-embedded-view.css?v=20261215_2">
 <link rel="icon" href="favicon.ico?v=20260720_audit_sort_v3">
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes">
@@ -8,7 +9,7 @@
 <meta http-equiv="Pragma" content="no-cache">
 <meta http-equiv="Expires" content="0">
 <title>Audit Center | نظام الطلبيات</title>
-<link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800;900&display=swap" rel="stylesheet">
+
 <script src="https://unpkg.com/@phosphor-icons/web"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
 <link rel="stylesheet" href="style.css?v=20260923_force_v2">
@@ -43,6 +44,8 @@ body[data-page="audit"] .audit-shell{width:min(1440px,calc(100% - 56px));margin:
 <script src="js/app-dialog.js?v=20261122_app_dialog_v1"></script>
 <style>html[data-order-admin-locked] body > :not(#order-admin-auth-shell){display:none!important}</style>
 <link rel="stylesheet" href="order-admin-session.css?v=20261207-admin">
+
+<link rel="stylesheet" href="ordering-typography.css?v=20261215_1">
 </head>
 <body data-page="audit"><div id="order-admin-auth-shell" lang="ar" dir="rtl">
   <section class="order-admin-login-card">
@@ -79,9 +82,9 @@ body[data-page="audit"] .audit-shell{width:min(1440px,calc(100% - 56px));margin:
 <button class="audit-btn secondary" id="refreshBtn" type="button"><i class="ph ph-arrow-clockwise"></i> تحديث البيانات</button>
 <button class="audit-btn secondary" id="exportAuditBtn" type="button"><i class="ph ph-file-xls"></i> تصدير النتائج المحملة</button>
 <div class="audit-nav-pair">
-<a class="audit-btn secondary" href="pass.html"><i class="ph ph-lock-key"></i> الصفحة السرية</a>
+
 <a class="audit-btn secondary" href="market_manager.html"><i class="ph ph-briefcase"></i> مدير السوق</a>
-<a class="audit-btn" href="setting.html"><i class="ph ph-gear-six"></i> الإعدادات</a>
+
 </div>
 </div>
 </header>
@@ -220,6 +223,7 @@ body[data-page="audit"] .audit-shell{width:min(1440px,calc(100% - 56px));margin:
 <script type="module">
 import {adminReady} from './js/order-admin-session.js?v=20261207-admin';
 await adminReady;
+if (!document.documentElement.classList.contains('settings-embedded-audit')) throw new Error('Open audit from the settings workspace.');
 const auditToolRetry = document.getElementById('date-admin-load-retry');
 const auditToolError = document.getElementById('date-admin-load-error');
 const auditToolAsset = new URL('./js/audit-order-tools.bundle.js?v=20261207-clock', import.meta.url);
@@ -295,6 +299,7 @@ await loadAuditDateTool();
 import { db, collection, getDocs, doc, updateDoc, query, where, orderBy, limit, startAfter, documentId } from './js/firebase.js';
 import {adminReady} from './js/order-admin-session.js?v=20261207-admin';
 await adminReady;
+if (!document.documentElement.classList.contains('settings-embedded-audit')) throw new Error('Open audit from the settings workspace.');
 const $ = id => document.getElementById(id);
 const state = {
 orders: [],
