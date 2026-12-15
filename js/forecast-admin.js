@@ -1,6 +1,7 @@
 import { mountForecast } from './forecast-ui.js?v=20261215_master2';
 const host = document.getElementById(`forecastAdminPanel`);
 let loaded = false;
+export function resetForecast() { loaded=false; host?.replaceChildren(); }
 export async function mount({masterMode=false}={}) {
     if (!host || loaded) return;
     loaded = true;

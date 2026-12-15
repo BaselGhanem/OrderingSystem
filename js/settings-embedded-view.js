@@ -12,7 +12,7 @@
         const ownUrl = new URL(location.href);
         const root = new URL('.',ownUrl).pathname;
         if (parentUrl.origin !== ownUrl.origin || !['setting','setting.html'].some(name=>parentUrl.pathname===root+name)
-            || !window.parent.document.documentElement.hasAttribute('data-settings-master-open')) return redirect();
+            || !window.parent.document.documentElement.hasAttribute('data-settings-google-ready')) return redirect();
         document.documentElement.classList.add('settings-embedded-view','settings-embedded-audit');
         const reportActivity = () => window.parent.dispatchEvent(new window.parent.Event('settings:activity'));
         for (const event of ['pointerdown','keydown']) window.addEventListener(event,reportActivity,{passive:true});

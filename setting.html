@@ -612,7 +612,7 @@
 <script src="js/app-dialog.js?v=20261122_app_dialog_v1"></script>
 <style>html[data-order-admin-locked] body > :not(#order-admin-auth-shell){display:none!important}</style>
 <link rel="stylesheet" href="order-admin-session.css?v=20261207-admin">
-<link rel="stylesheet" href="settings-workspace.css?v=20261215_2">
+<link rel="stylesheet" href="settings-workspace.css?v=20261215_google_menu">
 <link rel="stylesheet" href="ordering-typography.css?v=20261215_1">
 </head>
 <body data-settings-workspace><div id="order-admin-auth-shell" lang="ar" dir="rtl">
@@ -633,29 +633,21 @@
 
     <div class="bg-shapes"><div class="shape shape-1"></div><div class="shape shape-2"></div></div>
 
-    <main id="workspaceMasterGate" aria-labelledby="workspaceMasterTitle">
-        <div class="workspace-lock-symbol" aria-hidden="true"><svg viewBox="0 0 64 64" fill="none"><rect x="12" y="29" width="40" height="27" rx="6"/><path d="M21 29v-7a11 11 0 1 1 22 0v7m-11 12v7"/><circle cx="32" cy="40" r="2"/></svg></div>
-        <p>نظام الطلبيات</p><h1 id="workspaceMasterTitle">فتح مركز الإدارة</h1><p>كلمة مرور واحدة لكل أدوات الإدارة.</p>
-        <form id="workspaceMasterForm">
-            <label for="workspaceMasterPassword">كلمة مرور الإدارة</label>
-            <input id="workspaceMasterPassword" type="password" required autocomplete="current-password" dir="ltr">
-            <button id="workspaceMasterSubmit" type="submit">فتح مركز الإدارة</button>
-            <p id="workspaceMasterStatus" role="status"></p>
-        </form>
-    </main>
-    <script type="module">
-        import {adminReady} from './js/order-admin-session.js?v=20261207-admin';
-        await adminReady;
-        await import('./js/settings-master-gate.js?v=20261215_2');
-    </script>
     <div class="settings-shell">
         <div class="workspace-topbar">
-            <button id="workspaceMenuButton" type="button" aria-haspopup="dialog" aria-controls="workspaceMenu"><svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h12"/></svg> القايمة</button>
-            <button id="workspaceLock" type="button">قفل مركز الإدارة</button>
+            <button id="workspaceMenuButton" type="button" aria-haspopup="dialog" aria-controls="workspaceMenu"><svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h12"/></svg> القائمة</button>
+
         </div>
         <dialog class="workspace-menu" id="workspaceMenu" aria-labelledby="workspaceMenuTitle">
-            <header><h2 id="workspaceMenuTitle">أدوات الإدارة</h2><button id="workspaceMenuClose" type="button" aria-label="سكر القايمة">×</button></header>
-            <nav id="workspaceMenuLinks" aria-label="التنقل بين الوظائف"></nav>
+            <header class="workspace-menu-head">
+                <div><span>نظام الطلبيات</span><h2 id="workspaceMenuTitle">قائمة الإدارة</h2></div>
+                <button id="workspaceMenuClose" type="button" aria-label="إغلاق القائمة">×</button>
+            </header>
+            <div class="workspace-menu-body">
+                <button id="workspaceMenuHome" class="workspace-menu-home" type="button">كل الوظائف <span aria-hidden="true">←</span></button>
+                <nav id="workspaceMenuLinks" aria-label="التنقل بين الوظائف"></nav>
+            </div>
+            <footer class="workspace-menu-foot">مركز إدارة الطلبيات</footer>
         </dialog>
         <header class="workspace-hero" id="workspaceHero">
             <div class="workspace-hero-copy">
@@ -692,6 +684,16 @@
             <button type="button" id="workspaceEmbedRetry" hidden>إعادة تحميل الأداة</button>
         </section>
 
+        <section id="workspaceProtectedPanel" class="settings-card" aria-labelledby="workspaceToolTitle">
+            <div class="workspace-lock-symbol" aria-hidden="true"><svg viewBox="0 0 64 64" fill="none"><rect x="12" y="29" width="40" height="27" rx="6"/><path d="M21 29v-7a11 11 0 1 1 22 0v7m-11 12v7"/><circle cx="32" cy="40" r="2"/></svg></div>
+            <p>هالأداة فيها بيانات مشفّرة بكلمة السر الحالية. بقية الإعدادات بتفتح بحساب Google فقط.</p>
+            <form id="workspaceMasterForm">
+                <label for="workspaceMasterPassword">كلمة مرور البيانات المشفرة</label>
+                <input id="workspaceMasterPassword" type="password" required autocomplete="current-password" dir="ltr">
+                <button id="workspaceMasterSubmit" type="submit">فتح الأداة</button>
+                <p id="workspaceMasterStatus" role="status"></p>
+            </form>
+        </section>
         <section id="workspaceVaultPanel" class="settings-card" aria-labelledby="workspaceToolTitle">
             <p class="workspace-vault-status" id="workspaceVaultStatus" role="status"></p>
             <div id="workspaceVaultContent"></div>
@@ -1009,9 +1011,7 @@
     <script type="module">
         import { db, collection, getDocs, deleteDoc, setDoc, doc, addDoc, updateDoc, getDoc, query, where, writeBatch } from './js/firebase.js';
 import {adminReady} from './js/order-admin-session.js?v=20261207-admin';
-import {settingsUnlocked} from './js/settings-master-session.js?v=20261215_2';
 await adminReady;
-await settingsUnlocked;
 
         const repManagerMap = {
             "مراد عمر": "محمد طوالبه", "مؤيد الزعبي": "محمد طوالبه", "محمد عبدربه": "محمد طوالبه",
@@ -2952,17 +2952,13 @@ await settingsUnlocked;
     </script>
 <script type="module">
 import {adminReady} from './js/order-admin-session.js?v=20261207-admin';
-import {settingsUnlocked} from './js/settings-master-session.js?v=20261215_2';
 await adminReady;
-await settingsUnlocked;
 await import('./js/pharmacy-search.js?v=20260923_force_v2');
 </script>
 <script type="module">
 import {adminReady} from './js/order-admin-session.js?v=20261207-admin';
-import {settingsUnlocked} from './js/settings-master-session.js?v=20261215_2';
 await adminReady;
-await settingsUnlocked;
-await import('./js/settings-workspace.js?v=20261215_2');
+await import('./js/settings-workspace.js?v=20261215_google_menu');
 </script>
 </body>
 </html>

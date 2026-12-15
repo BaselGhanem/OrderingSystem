@@ -1,4 +1,4 @@
-import {isMasterUnlocked,readMasterVault} from './settings-master-session.js?v=20261215_2';
+import {isMasterUnlocked,readMasterVault,unlockMaster,lockMaster,renewMaster} from './settings-master-session.js?v=20261215_2';
 import {loadTool} from './admin-hub.js?v=20261215_1';
 
 const artwork = {
@@ -47,9 +47,13 @@ const search = $('workspaceSearch'), back = $('workspaceBack'), title = $('works
 const embeddedPanel = $('workspaceEmbeddedPanel'), frameHost = $('workspaceEmbedHost');
 const embedStatus = $('workspaceEmbedStatus'), retry = $('workspaceEmbedRetry');
 const menu=$('workspaceMenu'), menuButton=$('workspaceMenuButton'), menuLinks=$('workspaceMenuLinks');
+const unlockForm=$('workspaceMasterForm'), passwordField=$('workspaceMasterPassword'), unlockStatus=$('workspaceMasterStatus'), unlockButton=$('workspaceMasterSubmit');
+const protectedPanel=$('workspaceProtectedPanel');
+const protectedTools=new Set(['vault','forecast']);
+document.documentElement.setAttribute('data-settings-google-ready','');
 const vaultContent=$('workspaceVaultContent'), vaultStatus=$('workspaceVaultStatus');
 const tools = new Map();
-let active = '', timeout, previous = '';
+let active = '', timeout, previous = '', resetForecast;
 const routeFrames = new Set(['audit']);
 const knownLegacy = {pass:'vault', settings:'', regularBonus:'bonus'};
 const icon = key => '<svg viewBox="0 0 72 72" fill="none" aria-hidden="true"><circle class="scene-halo" cx="37" cy="36" r="27"/><path class="scene-detail" d="M7 15h8m-4-4v8m46 38h8m-4-4v8"/>' + artwork[key] + '</svg>';
@@ -70,6 +74,7 @@ for (const group of groups) {
     heading.append(h, make('span','',group.note));
     const grid = make('div','workspace-card-grid');
     const menuGroup=make('section','workspace-menu-group');
+    menuGroup.dataset.tone=group.tone;
     menuGroup.append(make('h3','',group.label));
     for (const [key, label, description, art, panel, url] of group.tools) {
         const external = Boolean(url && !routeFrames.has(key));
@@ -88,7 +93,12 @@ for (const group of groups) {
         const arrow = make('span','workspace-tile-arrow', external ? '↖' : '←');
         arrow.setAttribute('aria-hidden','true');
         card.append(scene, copy, arrow);
-        const menuItem = make(external?'a':'button','workspace-menu-item',label);
+        const menuItem = make(external?'a':'button','workspace-menu-item');
+        const menuIcon=make('span','workspace-menu-art'); menuIcon.innerHTML=icon(art);
+        const menuName=make('span','workspace-menu-label',label);
+        const menuArrow=make('span','workspace-menu-arrow',external?'↖':'←'); menuArrow.setAttribute('aria-hidden','true');
+        menuItem.append(menuIcon,menuName,menuArrow);
+
         if (external) menuItem.href=url;
         else {
             menuItem.type='button';
@@ -192,8 +202,9 @@ async function lazyTool(tool) {
     }
     try {
         if (tool.key === 'forecast') {
-            const {mount} = await import('./forecast-admin.js?v=20261215_1');
-            await mount({masterMode:true});
+            const {mount,resetForecast:reset} = await import('./forecast-admin.js?v=20261215_google_menu');
+            resetForecast=reset;
+            if (isMasterUnlocked()) await mount({masterMode:true});
         } else await import('./regular-bonus-admin.js?v=20261001_review1');
     } catch (error) {
         panel.dataset.workspaceError = 'true';
@@ -202,11 +213,11 @@ async function lazyTool(tool) {
     } finally { delete panel.dataset.workspaceLoading; }
 }
 
-function render(key, focus = false) {
+function render(key, focus = false, force = false) {
     const candidate = tools.get(key);
     const tool = candidate && !candidate.external ? candidate : null;
     const next = tool?.key || '';
-    if (next === active && (!next || document.body.dataset.settingsTool)) return;
+    if (!force && next === active && (!next || document.body.dataset.settingsTool)) return;
     if (active) previous = active;
     active = next;
     document.body.dataset.settingsTool = active;
@@ -223,14 +234,19 @@ function render(key, focus = false) {
         return;
     }
     title.textContent = tool.label;
-    if (routeFrames.has(tool.key)) {
+    if (protectedTools.has(tool.key) && !isMasterUnlocked()) {
+        wipePassword();
+        protectedPanel.classList.add('active');
+    } else if (routeFrames.has(tool.key)) {
         embeddedPanel.classList.add('active');
         openFrame(tool);
     } else {
         $(tool.panel).classList.add('active');
         void lazyTool(tool);
     }
-    window.dispatchEvent(new CustomEvent('settings:opened',{detail:{key:active}}));
+    if (!protectedPanel.classList.contains('active')) {
+        window.dispatchEvent(new CustomEvent('settings:opened',{detail:{key:active}}));
+    }
     if (focus) { window.scrollTo(0,0); title.focus({preventScroll:true}); }
 }
 
@@ -248,6 +264,27 @@ function navigate(key) {
 back.addEventListener('click', () => navigate(''));
 retry.addEventListener('click',()=>{if(active==='audit'){clearFrame();openFrame(tools.get('audit'));}});
 menuButton.addEventListener('click',()=>menu.showModal());
+$('workspaceMenuHome').addEventListener('click',()=>{menu.close();navigate('');});
+function wipePassword(){passwordField.value='';unlockStatus.textContent='';}
+unlockForm.addEventListener('submit',async event=>{
+    event.preventDefault();
+    if (!protectedTools.has(active) || !passwordField.value || unlockButton.disabled) return;
+    const value=passwordField.value, target=active;
+    passwordField.value='';
+    unlockButton.disabled=true;
+    unlockStatus.textContent='جاري التحقق…';
+    try { await unlockMaster(value); if (active===target) render(active,true,true); }
+    catch(error){unlockStatus.textContent=error.message;passwordField.focus();}
+    finally{unlockButton.disabled=false;}
+});
+for(const event of ['pointerdown','keydown'])window.addEventListener(event,renewMaster,{passive:true});
+window.addEventListener('settings:activity',renewMaster);
+window.addEventListener('settings:locked',()=>{
+    resetForecast?.();
+    vaultContent.replaceChildren();
+    if (protectedTools.has(active) && document.documentElement.hasAttribute('data-settings-google-ready')) render(active,false,true);
+});
+window.addEventListener('pageshow',event=>{if(event.persisted&&isMasterUnlocked())lockMaster();});
 $('workspaceMenuClose').addEventListener('click',()=>menu.close());
 menu.addEventListener('click',event=>{if(event.target===menu){const r=menu.getBoundingClientRect();if(event.clientX<r.left||event.clientX>r.right||event.clientY<r.top||event.clientY>r.bottom)menu.close();}});
 
@@ -260,5 +297,9 @@ document.querySelectorAll('a[href="#areas"]').forEach(link => link.addEventListe
 render(locationKey());
 // Fail closed immediately when the parent authentication module locks the session.
 new MutationObserver(() => {
-    if (document.documentElement.hasAttribute('data-order-admin-locked')) clearFrame();
+    if (document.documentElement.hasAttribute('data-order-admin-locked')) {
+        document.documentElement.removeAttribute('data-settings-google-ready');
+        clearFrame();
+        lockMaster();
+    }
 }).observe(document.documentElement,{attributes:true,attributeFilter:['data-order-admin-locked']});

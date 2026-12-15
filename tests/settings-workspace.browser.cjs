@@ -80,22 +80,25 @@ test('Settings cards, all tools and locked entry use one responsive workspace',a
             assert.equal(await page.locator('html.settings-embedded-view').count(),0,'direct links remain standalone');
             assert.equal(await page.locator('iframe').count(),0);
         }
-        async function openMaster(path='', wrong=false) {
+        async function openGoogle(path='') {
             await page.goto(url+'setting?fixture&run='+Math.random()+path);
-            const input=page.getByLabel('كلمة مرور الإدارة');
+            await page.locator('html[data-settings-google-ready]').waitFor({state:'attached'});
+        }
+        async function openEncrypted(wrong=false) {
+            const input=page.getByLabel('كلمة مرور البيانات المشفرة');
             await input.waitFor();
-            assert.equal(await page.locator('.workspace-tile:visible').count(),0);
             if (wrong) {
                 await input.fill('wrong');
                 await page.locator('#workspaceMasterSubmit').click();
                 await page.locator('#workspaceMasterStatus').getByText('كلمة مرور الإدارة غير صحيحة.').waitFor();
-                await page.waitForTimeout(800);
+                await page.waitForTimeout(750);
             }
             await input.fill(fixturePassword);
             await page.locator('#workspaceMasterSubmit').click();
             await page.locator('html[data-settings-master-open]').waitFor({state:'attached'});
         }
-        await openMaster('',true);
+        await openGoogle();
+        assert.equal(await page.locator('input[type=password]:visible').count(),0);
         await page.locator('.workspace-tile').first().waitFor();
         assert.equal(await page.locator('.workspace-tile:visible').count(),14);
         assert.equal(await page.locator('.workspace-tile svg').count(),14);
@@ -107,7 +110,9 @@ test('Settings cards, all tools and locked entry use one responsive workspace',a
         assert(await page.locator('#workspaceNoResults').isVisible());
         await page.getByRole('searchbox',{name:'ابحث عن وظيفة'}).fill('');
         await page.locator('#workspaceMenuButton').click();
-        assert(await page.getByRole('dialog').isVisible());
+        assert(await page.getByRole('dialog',{name:'قائمة الإدارة'}).isVisible());
+        assert.equal(await page.locator('#workspaceMenuLinks svg').count(),14);
+        if(process.env.SETTINGS_SHOTS)await page.screenshot({path:process.env.SETTINGS_SHOTS+'/menu.png'});
         await page.locator('[data-menu-route="products"]').click();
         assert(await page.locator('#productsPanel').isVisible());
         assert.equal(await page.getByRole('dialog').isVisible(),false);
@@ -116,6 +121,8 @@ test('Settings cards, all tools and locked entry use one responsive workspace',a
         const routePanels={products:'productsPanel',pharmacies:'pharmaciesPanel',assignments:'assignmentsPanel',areas:'areasPanel',forecast:'forecastAdminPanel',targets:'supervisorTargetsPanel',bonus:'regularBonusPanel',export:'exportPanel','old-orders':'oldOrdersPanel','old-returns':'oldReturnsPanel'};
         for(const [key,panel] of Object.entries(routePanels)){
             await page.locator('[data-route="'+key+'"]').click();
+            if (key==='forecast') await openEncrypted(true);
+            await page.locator('#'+panel).waitFor();
             assert(await page.locator('#'+panel).isVisible(), key);
             assert.equal(new URL(page.url()).hash,'#'+key);
             assert.equal(await page.locator('.settings-card.active').count(),1);
@@ -143,13 +150,15 @@ test('Settings cards, all tools and locked entry use one responsive workspace',a
         assert.equal(await page.locator('#workspaceEmbedHost iframe').count(),0,'vault is native to setting');
         await page.goBack();
         assert.equal(await page.getByText('Fixture Contact').count(),0,'leaving vault clears its rendered contents');
-        await openMaster('#areas');
+        await openGoogle('#areas');
         await page.locator('#areasPanel').waitFor();
         assert(await page.locator('#areasPanel').isVisible());
-        await page.locator('#workspaceLock').click();
+        assert.equal(await page.locator('input[type=password]:visible').count(),0);
+        await openGoogle();
+        await page.locator('[data-route=vault]').click();
         await page.locator('#workspaceMasterForm').waitFor();
-        assert.equal(await page.locator('.workspace-tile:visible').count(),0);
-        await openMaster();
+        assert.equal(await page.getByText('Fixture Contact').count(),0);
+        await page.locator('#workspaceBack').click();
         await page.setViewportSize({width:390,height:844});
         await page.locator('.workspace-tile').first().waitFor();
         assert.equal(await page.locator('.workspace-card-grid').first().evaluate(el=>getComputedStyle(el).gridTemplateColumns.split(' ').length),2);
