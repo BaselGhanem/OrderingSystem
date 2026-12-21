@@ -2,12 +2,13 @@ const {test} = require(`node:test`);
 const assert = require(`node:assert/strict`);
 const fs = require(`node:fs`);
 const vm = require(`node:vm`);
+const { currentReportingRepresentative } = require(`../js/representative-labels.mjs`);
 const source = fs.readFileSync(`${__dirname}/../js/app.status-source.js`, `utf8`);
 const extract = (start, end) => source.slice(source.indexOf(start), source.indexOf(end, source.indexOf(start)));
 function setup() {
     const body = {innerHTML: ``};
     const controls = {supervisorOrderTrackingBody: body, managerFilterFrom:{value:`2026-11-01`}, managerFilterTo:{value:`2026-11-30`},supervisorExtraFilter:{value:``}};
-    const c = vm.createContext({Date, getEl: id => controls[id],document:{getElementById:id=>controls[id]},getEffectiveOrderStatus:o=>o.status,getWorkflowStatusLabel:s=>s,getOrderType:o=>o.orderType,normalizeSupervisorFilterText:v=>String(v||``).trim(),escapePrintHtml:v=>String(v).replaceAll(`&`,`&amp;`).replaceAll(`<`,`&lt;`).replaceAll(`"`,`&quot;`),getReservedOrderBadge:()=>``,renderManagerOrders:()=>{},renderManagerFinanceRejectedOrders:()=>{},updateAdvancedManagerDashboard:()=>{},sortSupervisorOrders:o=>o,isOrderDeleted:o=>o.status===`deleted_by_supervisor`,synchronizeSupervisorCascadingFilters:()=>({rep:``,pharmacy:``,status:``,orderType:``})});
+    const c = vm.createContext({Date,currentReportingRepresentative: name => currentReportingRepresentative(name, Date.parse("2026-12-21T09:00:00+03:00")), getEl: id => controls[id],document:{getElementById:id=>controls[id]},getEffectiveOrderStatus:o=>o.status,getWorkflowStatusLabel:s=>s,getOrderType:o=>o.orderType,normalizeSupervisorFilterText:v=>String(v||``).trim(),escapePrintHtml:v=>String(v).replaceAll(`&`,`&amp;`).replaceAll(`<`,`&lt;`).replaceAll(`"`,`&quot;`),getReservedOrderBadge:()=>``,renderManagerOrders:()=>{},renderManagerFinanceRejectedOrders:()=>{},updateAdvancedManagerDashboard:()=>{},sortSupervisorOrders:o=>o,isOrderDeleted:o=>o.status===`deleted_by_supervisor`,synchronizeSupervisorCascadingFilters:()=>({rep:``,pharmacy:``,status:``,orderType:``})});
     vm.runInContext(extract(`function extraItemCount`, `function bindExtraNoteMarker`)+extract(`function parseAppNumber`, `function getPharmacyCodeFromOrder`)+extract(`function supervisorOrderMatchesSelections`, `function countSupervisorFilterValues`)+extract(`function applyManagerFilters`, `function renderManagerOrders`),c);
     return {c,body,controls};
 }
@@ -34,4 +35,13 @@ test(`tracking navigation shares live controls and restores them when returning 
  vm.runInContext(extract(`        const managerTabs =`, `        showManagerSection('team');`),c);
  controls.managerOrderTrackingBtn.click();assert.equal(controls.supervisorOrderTrackingSection.style.display,`block`);assert.equal(teamSection.style.display,`none`);assert.equal(controls.managerSharedOrderFilters.parent,controls.supervisorTrackingFilters);
  myTeamBtn.onclick();assert.equal(controls.supervisorOrderTrackingSection.style.display,`none`);assert.equal(teamSection.style.display,`block`);assert.equal(controls.managerSharedOrderFilters.parent,controls.managerControls);
+});
+
+test('supervisor report filters the historical sale under the current display name', () => {
+    const { c, body } = setup();
+    c.managerOrdersData = [order({repName: 'مراد عمر', pharmacyName: 'صيدلية اختبار'})];
+    c.synchronizeSupervisorCascadingFilters = () => ({rep: 'محمد ابو لحية'});
+    c.applyManagerFilters();
+    assert.match(body.innerHTML, /صيدلية اختبار/);
+    assert.equal(c.managerOrdersData[0].repName, 'مراد عمر');
 });

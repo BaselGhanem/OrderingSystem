@@ -1,3 +1,4 @@
+import { currentReportingRepresentative } from './representative-labels.mjs';
 
 function extraItemCount(order = {}) {
     return (Array.isArray(order.items) ? order.items : []).filter(item => String(item.note ?? ``).trim() !== ``).length;
@@ -800,7 +801,7 @@ function getSupervisorOrderSortValue(order = {}, key = 'date') {
         case 'reference':
             return normalizeSupervisorFilterText(order.id).toLocaleLowerCase('ar');
         case 'rep':
-            return normalizeSupervisorFilterText(order.repName).toLocaleLowerCase('ar');
+            return normalizeSupervisorFilterText(currentReportingRepresentative(order.repName || order.representativeName)).toLocaleLowerCase('ar');
         case 'pharmacy':
             return normalizeSupervisorFilterText(order.pharmacyName).toLocaleLowerCase('ar');
         case 'total':
@@ -884,7 +885,7 @@ function initializeSupervisorTableSorting() {
 }
 
 function supervisorOrderMatchesSelections(order, selections, ignoredFilter, fromVal, toVal) {
-    const repName = normalizeSupervisorFilterText(order.repName);
+    const repName = normalizeSupervisorFilterText(currentReportingRepresentative(order.repName || order.representativeName));
     const pharmacyName = normalizeSupervisorFilterText(order.pharmacyName);
     const status = normalizeSupervisorFilterText(getEffectiveOrderStatus(order));
     const orderType = normalizeSupervisorFilterText(getOrderType(order));
@@ -1093,7 +1094,7 @@ function synchronizeSupervisorCascadingFilters(scope = 'manager') {
         let changed = false;
         const availableRep = new Set(data
             .filter(order => supervisorOrderMatchesSelections(order, selections, 'rep', fromVal, toVal))
-            .map(order => normalizeSupervisorFilterText(order.repName))
+            .map(order => normalizeSupervisorFilterText(currentReportingRepresentative(order.repName || order.representativeName)))
             .filter(Boolean));
         const availablePharmacy = new Set(data
             .filter(order => supervisorOrderMatchesSelections(order, selections, 'pharmacy', fromVal, toVal))
@@ -1137,7 +1138,7 @@ function synchronizeSupervisorCascadingFilters(scope = 'manager') {
 
     const repCounts = countSupervisorFilterValues(
         data.filter(order => supervisorOrderMatchesSelections(order, selections, 'rep', fromVal, toVal)),
-        order => order.repName
+        order => currentReportingRepresentative(order.repName || order.representativeName)
     );
     const pharmacyCounts = countSupervisorFilterValues(
         data.filter(order => supervisorOrderMatchesSelections(order, selections, 'pharmacy', fromVal, toVal)),
@@ -1594,7 +1595,7 @@ function buildFlatOrderExportRows(orders) {
             const bonus = parseAppNumber(item.bonus);
             flatData.push({
                 "التاريخ": dateStr,
-                "المندوب": order.repName || "غير معروف",
+                "المندوب": currentReportingRepresentative(order.repName || order.representativeName) || "غير معروف",
                 "كود الصيدلية": getPharmacyCodeFromOrder(order),
                 "الصيدلية": order.pharmacyName || "غير معروف",
                 "كود المنتج": getProductCodeFromItem(item),
@@ -1673,7 +1674,7 @@ function buildPrintableOrder(order) {
             </header>
             <div class="print-info-grid">
                 <div><span>آخر تحديث</span><strong>${escapePrintHtml(formatOrderLastAction(order))}</strong></div>
-                <div><span>المندوب</span><strong>${escapePrintHtml(order.repName || '-')}</strong></div>
+                <div><span>المندوب</span><strong>${escapePrintHtml(currentReportingRepresentative(order.repName || order.representativeName) || '-')}</strong></div>
                 <div><span>العميل / الصيدلية</span><strong>${escapePrintHtml(order.pharmacyName || '-')}</strong></div>
                 <div><span>كود الصيدلية</span><strong>${escapePrintHtml(getPharmacyCodeFromOrder(order) || '-')}</strong></div>
                 <div><span>الحالة</span><strong>${getWorkflowStatusLabel(getEffectiveOrderStatus(order))}</strong></div>
@@ -3563,7 +3564,7 @@ function renderManagerOrders(orders) {
         tr.innerHTML = `
             <td data-label="تحديد"><input type="checkbox" class="order-checkbox" value="${order.id}" style="width: 18px; height: 18px; cursor: pointer; margin: 0;"></td>
             <td data-label="آخر تحديث">${displayDate}</td>
-            <td data-label="المندوب">${order.repName || '-'}</td>
+            <td data-label="المندوب">${escapePrintHtml(currentReportingRepresentative(order.repName || order.representativeName) || '-')}</td>
             <td data-label="الصيدلية">${order.pharmacyName || '-'}</td>
             <td data-label="القيمة">${parseAppNumber(order.grandTotal).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</td>
             <td data-label="الحالة"><span class="status-badge ${statusClass}">${getWorkflowStatusLabel(statusClass)}</span>${getReservedOrderBadge(order)}${APP_PAGE === `supervisor` ? extraBadge(order) : ``}${getOrderFollowupNote(order) ? `<div class="workflow-reason" style="margin-top:6px;">${escapePrintHtml(getOrderFollowupNote(order))}</div>` : ''}</td>
@@ -3610,7 +3611,7 @@ function renderManagerFinanceRejectedOrders(orders) {
         markReservedOrderRow(tr, order);
         tr.innerHTML = `
             <td data-label="آخر تحديث">${escapePrintHtml(formatOrderLastAction(order))}</td>
-            <td data-label="المندوب">${escapePrintHtml(order.repName || '-')}</td>
+            <td data-label="المندوب">${escapePrintHtml(currentReportingRepresentative(order.repName || order.representativeName) || '-')}</td>
             <td data-label="الصيدلية">${escapePrintHtml(order.pharmacyName || '-')}</td>
             <td data-label="القيمة">${parseAppNumber(order.grandTotal).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</td>
             <td data-label="تعليق المالية" class="comment-cell"><div class="comment-block finance-comment"><span class="comment-title">تعليق المالية</span><span>${escapePrintHtml(financeComment)}</span></div></td>
@@ -3708,7 +3709,7 @@ function renderAllOrders(orders) {
         tr.innerHTML = `
             <td data-label="تحديد"><input type="checkbox" class="all-order-checkbox" value="${order.id}" style="width: 18px; height: 18px; cursor: pointer; margin: 0;"></td>
             <td data-label="آخر تحديث">${displayDate}</td>
-            <td data-label="المندوب" class="all-rep-col">${order.repName || '-'}</td>
+            <td data-label="المندوب" class="all-rep-col">${escapePrintHtml(currentReportingRepresentative(order.repName || order.representativeName) || '-')}</td>
             <td data-label="الصيدلية" class="all-pharm-col">${order.pharmacyName || '-'}${unassignedBadge}</td>
             <td data-label="القيمة">${parseAppNumber(order.grandTotal).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</td>
             <td data-label="الحالة"><span class="status-badge ${statusClass}">${getWorkflowStatusLabel(statusClass)}</span>${getReservedOrderBadge(order)}${APP_PAGE === `supervisor` ? extraBadge(order) : ``}</td>
@@ -3744,7 +3745,7 @@ function showOrderDetails(order) {
     detailsModalOrder = order;
     body.innerHTML = '';
     const subtitle = getEl('modalPharmacySubtitle');
-    if (subtitle) subtitle.innerText = `الصيدلية: ${order.pharmacyName || '-'} - المندوب: ${order.repName || '-'}${getPharmacyCodeFromOrder(order) ? ' - كود الصيدلية: ' + getPharmacyCodeFromOrder(order) : ''}`;
+    if (subtitle) subtitle.innerText = `الصيدلية: ${order.pharmacyName || '-'} - المندوب: ${currentReportingRepresentative(order.repName || order.representativeName) || '-'}${getPharmacyCodeFromOrder(order) ? ' - كود الصيدلية: ' + getPharmacyCodeFromOrder(order) : ''}`;
 
     const noteContainer = getEl('modalOrderNoteContainer');
     const noteText = getEl('modalOrderNoteText');

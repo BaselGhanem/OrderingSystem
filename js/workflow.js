@@ -1,4 +1,4 @@
-const sourceUrl = new URL(`./workflow.status-source.js?v=20261208_loader_guard4`, import.meta.url);
+const sourceUrl = new URL(`./workflow.status-source.js?v=20261221_rep_labels`, import.meta.url);
 
 const readyListeners = [];
 const readyTargets = [document, window];
@@ -265,7 +265,7 @@ try {
             inDateRange(order, from, to) &&
             (!requiredOwner || followUp.ownerKey === requiredOwner) &&
             (!pharm || (order.pharmacyName || '').toLowerCase().includes(pharm) || getPharmacyCode(order).toLowerCase().includes(pharm)) &&
-            (!rep || (order.repName || order.representativeName || '').toLowerCase().includes(rep));
+            (!rep || representativeLabel(order).toLowerCase().includes(rep));
     });
     renderOrdersStaffRows();
 }`;
