@@ -265,7 +265,7 @@ try {
             inDateRange(order, from, to) &&
             (!requiredOwner || followUp.ownerKey === requiredOwner) &&
             (!pharm || (order.pharmacyName || '').toLowerCase().includes(pharm) || getPharmacyCode(order).toLowerCase().includes(pharm)) &&
-            (!rep || (order.repName || order.representativeName || '').toLowerCase().includes(rep));
+            (!rep || representativeLabel(order).toLowerCase().includes(rep));
     });
     renderOrdersStaffRows();
 }`;

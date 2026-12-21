@@ -24,6 +24,11 @@ function bindExtraNoteMarker(row, noteSelector, nameCell) {
 }
 import { db, collection, getDocs, doc, getDoc, updateDoc, query, where, orderBy, limit, startAfter, documentId, onSnapshot } from './firebase.js';
 import { getDocFromServer, or } from "https://www.gstatic.com/firebasejs/12.19.0/firebase-firestore.js";
+import { createRepresentativeLabels } from './representative-labels.mjs';
+
+let repLabels = createRepresentativeLabels();
+const representativeLabel = (order, fallback = '') => repLabels.nameFor(order, fallback);
+
 
 const COMPANY_LOGO_URL = 'https://www.dadgroup.com/wp-content/uploads/2023/11/uplift-dad-website-05.png';
 const WORKFLOW_PAGE = document.body?.dataset?.page || '';
@@ -1275,7 +1280,7 @@ function openMarketOrderModal(order) {
     $('marketModalTitle').textContent = `طلبية ${order.id.substring(0, 8).toUpperCase()}`;
     $('marketModalMeta').innerHTML = `
         <span><b>آخر تحديث:</b> ${escapeHtml(formatOrderLastAction(order))}</span>
-        <span><b>المندوب:</b> ${escapeHtml(order.repName || '-')}</span>
+        <span><b>المندوب:</b> ${escapeHtml(representativeLabel(order, '-'))}</span>
         <span><b>الصيدلية:</b> ${escapeHtml(order.pharmacyName || '-')}</span>
         <span><b>كود الصيدلية:</b> ${escapeHtml(getPharmacyCode(order) || '-')}</span>
     `;
@@ -1432,7 +1437,7 @@ function applyMarketFilters() {
         return statusMatch &&
             matchesExtraFilter(order, `marketExtraFilter`) &&
             inDateRange(order, from, to) &&
-            (!rep || (order.repName || '').toLowerCase().includes(rep)) &&
+            (!rep || representativeLabel(order).toLowerCase().includes(rep)) &&
             (!pharm || (order.pharmacyName || '').toLowerCase().includes(pharm) || getPharmacyCode(order).toLowerCase().includes(pharm));
     });
     renderMarketOrders();
@@ -1512,7 +1517,7 @@ function renderMarketOrders() {
             tr.innerHTML = `
                 <td data-label="تحديد"><input class="workflow-order-checkbox" type="checkbox" value="${order.id}"></td>
                 <td data-label="آخر تحديث">${escapeHtml(formatOrderLastAction(order))}</td>
-                <td data-label="المندوب">${escapeHtml(order.repName || '-')}</td>
+                <td data-label="المندوب">${escapeHtml(representativeLabel(order, '-'))}</td>
                 <td data-label="الصيدلية" class="staff-pharmacy-cell" title="${escapeHtml(order.pharmacyName || '-')}">${escapeHtml(order.pharmacyName || '-')}</td>
                 <td data-label="الأصناف"><button class="action-btn view-btn" type="button" title="عرض تفاصيل الأصناف"><i class="ph ph-eye"></i> ${escapeHtml(itemCountLabel(order))}</button></td>
                 <td data-label="الإجمالي">${formatMoney(order.grandTotal)} د.ا</td>
@@ -1585,7 +1590,7 @@ function orderToFinanceExportRow(order) {
         'التاريخ': formatDateTime(order.createdAt),
         'كود الصيدلية': getPharmacyCode(order),
         'اسم الصيدلية': order.pharmacyName || '',
-        'المندوب': order.repName || order.representativeName || '',
+        'المندوب': representativeLabel(order),
         'ملاحظة الطلبية': getOrderNote(order),
         'قيمة الطلبية': parseNumber(order.grandTotal)
     };
@@ -1691,7 +1696,7 @@ function renderFinanceOrders() {
                 <td data-column="date" data-label="آخر تحديث" class="finance-date-cell">${escapeHtml(financeDateTime)}</td>
                 <td data-column="pharmacyCode" data-label="كود الصيدلية" class="finance-code-cell">${escapeHtml(getPharmacyCode(order) || '-')}</td>
                 <td data-column="pharmacyName" data-label="اسم الصيدلية" class="finance-pharmacy-cell"><div class="finance-pharmacy-inline"><span>${escapeHtml(order.pharmacyName || '-')}</span><button class="finance-history-trigger" type="button" title="سجل الموافقات السابقة" aria-label="سجل الموافقات السابقة"><i class="ph ph-eye"></i></button></div></td>
-                <td data-column="representative" data-label="المندوب">${escapeHtml(order.repName || order.representativeName || '-')}</td>
+                <td data-column="representative" data-label="المندوب">${escapeHtml(representativeLabel(order, '-'))}</td>
                 <td data-column="note" data-label="ملاحظة الطلبية" class="workflow-note-cell">${noteHtml}</td>
                 <td data-column="value" data-label="قيمة الطلبية" class="finance-value-cell">${formatMoney(order.grandTotal)}</td>
                 <td data-column="status" data-label="الحالة" class="finance-status-cell">${statusHtml}</td>
@@ -1750,7 +1755,7 @@ function financeSortValue(order, key) {
     if (key === 'date') return timestamp;
     if (key === 'pharmacyCode') return getPharmacyCode(order) || '';
     if (key === 'pharmacyName') return order.pharmacyName || '';
-    if (key === 'representative') return order.repName || order.representativeName || '';
+    if (key === 'representative') return representativeLabel(order);
     if (key === `note`) return order.representativeFinanceJustification || getOrderNote(order) || getFinanceVisibleNote(order) || ``;
     if (key === 'value') return Number(order.grandTotal) || 0;
     if (key === 'status') return statusLabel(order.financeStatus || order.status || '');
@@ -1893,7 +1898,7 @@ function buildFinanceHistoryMarkup(rows = []) {
         <div class="finance-history-item">
             <div class="finance-history-stat"><span>تاريخ الموافقة</span><strong>${escapeHtml(formatDateTime(getFinanceApprovalDate(item)))}</strong></div>
             <div class="finance-history-stat"><span>قيمة الطلبية</span><strong>${escapeHtml(formatMoney(item.grandTotal))}</strong></div>
-            <div class="finance-history-stat"><span>المندوب</span><strong>${escapeHtml(item.repName || item.representativeName || '-')}</strong></div>
+            <div class="finance-history-stat"><span>المندوب</span><strong>${escapeHtml(representativeLabel(item, '-'))}</strong></div>
         </div>`).join('')}</div>`;
 }
 
@@ -2012,7 +2017,7 @@ function orderToExportRows(order) {
         const calc = calculateItem(item);
         return {
             'Order Date&time': formatDateTime(order.createdAt),
-            'Representative Name': order.repName || order.representativeName || '',
+            'Representative Name': representativeLabel(order),
             'Area': getOrderArea(order),
             'Pharmacy Code': getPharmacyCode(order),
             'Pharmacy Name': order.pharmacyName || '',
@@ -2065,7 +2070,7 @@ function applyOrdersStaffFilters() {
             inDateRange(order, from, to) &&
             (!requiredOwner || followUp.ownerKey === requiredOwner) &&
             (!pharm || (order.pharmacyName || '').toLowerCase().includes(pharm) || getPharmacyCode(order).toLowerCase().includes(pharm)) &&
-            (!rep || (order.repName || order.representativeName || '').toLowerCase().includes(rep));
+            (!rep || representativeLabel(order).toLowerCase().includes(rep));
     });
     renderOrdersStaffRows();
 }
@@ -2093,7 +2098,7 @@ function renderOrdersStaffRows() {
                 <td data-label="تحديد"><input class="workflow-order-checkbox" type="checkbox" value="${order.id}"></td>
                 <td data-label="آخر تحديث" class="staff-date-cell">${escapeHtml(formatOrderLastAction(order))}</td>
                 <td data-label="الصيدلية" class="staff-pharmacy-cell" title="${escapeHtml(order.pharmacyName || '-')}">${escapeHtml(order.pharmacyName || '-')}</td>
-                <td data-label="المندوب" class="staff-rep-cell" title="${escapeHtml(order.repName || order.representativeName || '-')}">${escapeHtml(order.repName || order.representativeName || '-')}</td>
+                <td data-label="المندوب" class="staff-rep-cell" title="${escapeHtml(representativeLabel(order, '-'))}">${escapeHtml(representativeLabel(order, '-'))}</td>
                 <td data-label="الحالة"><span class="status-badge ${escapeHtml(getPrimaryStatus(order))}">${escapeHtml(statusLabel(getPrimaryStatus(order)))}</span>${reservedOrderBadgeHtml(order)}</td>
                 <td data-label="المطلوب من">${escapeHtml(followUp.owner || '-')}</td>
                 <td data-label="تفصيل المتابعة" class="workflow-note-cell" title="${escapeHtml(followUp.detail || '-')}">${escapeHtml(followUp.detail || '-')}</td>
@@ -2192,7 +2197,7 @@ function openStaffOrderModal(order) {
     state.selectedOrder = order;
     $('staffModalTitle').textContent = `تعديل طلبية ${order.id.substring(0, 8).toUpperCase()}`;
     $('staffModalMeta').innerHTML = `
-        <span><b>المندوب:</b> ${escapeHtml(order.repName || '-')}</span>
+        <span><b>المندوب:</b> ${escapeHtml(representativeLabel(order, '-'))}</span>
         <span><b>الصيدلية:</b> ${escapeHtml(order.pharmacyName || '-')}</span>
         <span><b>كود الصيدلية:</b> ${escapeHtml(getPharmacyCode(order) || '-')}</span>
     `;
@@ -2457,6 +2462,14 @@ async function boot() {
     updateOnlineStatus();
 
     loadProducts();
+    try {
+        const directory = await getDocs(collection(db, 'reps'));
+        repLabels = createRepresentativeLabels(directory.docs.map(row => ({
+            ...row.data(), id: row.data().id ?? row.id
+        })));
+    } catch {
+        // The original name stays visible if this role cannot read the directory.
+    }
     if (WORKFLOW_PAGE === 'market-manager') initMarketManager();
     if (WORKFLOW_PAGE === 'finance-controller') initFinanceController();
     if (WORKFLOW_PAGE === 'orders-staff') initOrdersStaff();

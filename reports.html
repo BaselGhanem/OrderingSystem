@@ -434,6 +434,9 @@
     <script type="module">
         import { db, collection, getDocs, query, where, doc, updateDoc } from './js/firebase.js';
 
+        import { createRepresentativeLabels } from './js/representative-labels.mjs';
+        let repLabels = createRepresentativeLabels();
+
         let allOrders = [];
         let pharmacyAutocompleteOptions = [];
         let activePharmacyAutocompleteOptions = [];
@@ -483,7 +486,13 @@
                     constraints.push(where('createdAt', '<', exclusiveEnd));
                 }
                 const source = constraints.length ? query(collection(db, 'orders'), ...constraints) : collection(db, 'orders');
-                const snap = await getDocs(source);
+                const [snap, directory] = await Promise.all([
+                    getDocs(source),
+                    getDocs(collection(db, 'reps')).catch(() => null)
+                ]);
+                if (directory) repLabels = createRepresentativeLabels(directory.docs.map(row => ({
+                    ...row.data(), id: row.data().id ?? row.id
+                })));
                 allOrders = [];
                 snap.forEach(document => allOrders.push(normalizeReportOrder({ id: document.id, ...document.data() })));
                 allOrders.sort((a, b) => (b.createdAtNormalized || normalizeReportDate(b.createdAt) || 0) - (a.createdAtNormalized || normalizeReportDate(a.createdAt) || 0));
@@ -598,7 +607,7 @@
                 status,
                 workflowStage: order.workflowStage || '',
                 managerName: order.managerName || repManagerMap[order.repName] || 'غير محدد',
-                repName: order.repName || order.representativeName || 'غير محدد',
+                repName: repLabels.nameFor(order, 'غير محدد'),
                 pharmacyName: order.pharmacyName || order.customerName || 'غير معروف',
                 pharmacyCode: order.pharmacyCode || order.pharmacy_code || order.customerCode || '',
                 createdAtNormalized: normalizeReportDate(order.createdAt || order.orderDate || order.date || order.updatedAt),
