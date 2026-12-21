@@ -2141,10 +2141,19 @@ function collectActiveRepKeysFromSnapshot(pharmaciesSnap) {
 function populateLoginRepresentativeSelect(repsData = []) {
     if (!repSelect) return;
     repSelect.innerHTML = '<option value="">-- اختر المندوب --</option>';
+    const nameKey = value => String(value || '').trim().normalize('NFC').replace(/\s+/gu, ' ').toLowerCase();
+    const directoryNames = new Set(repsData.map(rep => nameKey(rep.name)));
+    const now = Date.now();
     repsData.forEach(rep => {
         const opt = document.createElement('option');
         opt.value = rep.id;
         opt.textContent = rep.name;
+        const displayName = currentReportingRepresentative(rep.name, now);
+        // A native option label changes only what the login list displays.
+        // The login handler still reads option.text and the original ID.
+        if (displayName !== rep.name && !directoryNames.has(nameKey(displayName))) {
+            opt.label = displayName;
+        }
         repSelect.appendChild(opt);
     });
     const lastRepId = localStorage.getItem('dad_last_rep_id');
