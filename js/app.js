@@ -1,4 +1,4 @@
-const sourceUrl = new URL(`./app.status-source.js?v=20261221_login_labels`, import.meta.url);
+const sourceUrl = new URL(`./app.status-source.js?v=20261221_reads2`, import.meta.url);
 
 const readyListeners = [];
 const readyTargets = [document, window];

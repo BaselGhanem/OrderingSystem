@@ -180,9 +180,8 @@ function setDefaultMonthFilter() {
     // أول يوم في الشهر
     const firstDay = `${y}-${m}-01`;
     
-    // آخر يوم في الشهر
-    const lastDayDate = new Date(y, date.getMonth() + 1, 0);
-    const lastDay = `${y}-${m}-${String(lastDayDate.getDate()).padStart(2, '0')}`;
+    // حتى اليوم، وليس كامل الأرشيف.
+    const lastDay = toDateInputValue(date);
 
     const fromInput = document.getElementById('managerFilterFrom');
     const toInput = document.getElementById('managerFilterTo');
@@ -3446,7 +3445,9 @@ async function loadManagerOrders() {
     const tbody = document.getElementById('managerOrdersBody');
     if (!tbody) return;
     const managerReps = Object.keys(repManagerMap).filter(rep => repManagerMap[rep] === currentManagerName);
-    const subscriptionKey = JSON.stringify([currentManagerName, [...managerReps].sort()]);
+    setDefaultMonthFilter();
+    const {fromValue,toValue}=currentAllOrdersRange();
+    const subscriptionKey = JSON.stringify([currentManagerName, [...managerReps].sort(),fromValue,toValue]);
     if (unsubManagerOrders && managerOrdersSubscriptionKey === subscriptionKey) {
         applyManagerFilters();
         return;
@@ -3454,6 +3455,7 @@ async function loadManagerOrders() {
     tbody.innerHTML = '<tr><td colspan="7"><div class="skeleton" style="height:40px;width:100%;"></div></td></tr>';
     if (unsubManagerOrders) unsubManagerOrders();
     unsubManagerOrders = null;
+    managerOrdersData = [];
     managerOrdersSubscriptionKey = subscriptionKey;
 
     try {
@@ -3462,7 +3464,9 @@ async function loadManagerOrders() {
             applyManagerFilters();
             return;
         }
-        const managerOrdersQuery = query(collection(db, "orders"), where("repName", "in", managerReps));
+        // Existing company date-range query is supported without a new composite index.
+        // The existing team membership filter below continues to determine visible orders.
+        const managerOrdersQuery = query(collection(db, `orders`), ...allOrdersDateConstraints());
         const stop = onSnapshot(managerOrdersQuery, (snap) => {
             if (managerOrdersSubscriptionKey !== subscriptionKey) return;
             let allOrders = [];
@@ -4655,12 +4659,12 @@ const btnTodayOrders = document.getElementById('btnTodayOrders');
 const btnClearManagerFilter = document.getElementById('btnClearManagerFilter');
 
 function handleManagerDateChange() {
-    applyManagerFilters();
-    if (document.getElementById('managerAllOrdersBtn')?.classList.contains('active')) {
+    setDefaultMonthFilter();
+    if (document.getElementById(`managerAllOrdersBtn`)?.classList.contains(`active`)) {
         allOrdersPageIndex = 0;
         loadAllCompanyOrders();
     } else {
-        filterAllOrders();
+        loadManagerOrders();
     }
 }
 managerFilterFrom?.addEventListener('change', handleManagerDateChange);
@@ -4700,7 +4704,7 @@ btnClearManagerFilter?.addEventListener('click', () => {
     });
 
     handleManagerDateChange();
-    showToast('تم محو جميع الفلاتر', 'success');
+    showToast(`تم محو الفلاتر والعودة للشهر الحالي`, `success`);
 });
 
 

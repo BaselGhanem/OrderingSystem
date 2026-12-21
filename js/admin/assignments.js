@@ -35,7 +35,7 @@ export default `<!DOCTYPE html>
   </main>
 <script type="module">
 import { db, collection, getDocs, query, where, doc, setDoc, updateDoc } from './js/firebase.js';
-import {readSettingCollection,readSettingDocument,markSettingDatasetsChanged} from './js/settings-local-cache.js?v=20261215_1';
+import {readSettingCollection,readSettingDocument,markSettingDatasetsChanged} from './js/settings-local-cache.js?v=20261221_reads2';
 
 const DEFAULT_ASSIGNMENTS = {
   'مراد عمر':'محمد طوالبه','مؤيد الزعبي':'محمد طوالبه','محمد عبدربه':'محمد طوالبه',

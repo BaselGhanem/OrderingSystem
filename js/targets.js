@@ -330,6 +330,7 @@ function renderTargetEntryTable(rows = []) {
 }
 
 async function refreshTargetEntry() {
+    await ensureTargetBase();
     const month = el(`targetMonthPicker`)?.value || currentMonthValue();
     if (el(`targetMonthPicker`)) el(`targetMonthPicker`).value = month;
     const rows = await loadTargetRows(month, targetState.supervisorName);
@@ -482,6 +483,7 @@ async function downloadTargetProgressWorkbook() {
     const button = el(`downloadTargetProgressExcelBtn`);
     if (button) button.disabled = true;
     try {
+        await ensureTargetBase();
         const month = el(`targetProgressMonth`)?.value || currentMonthValue();
         const targetRows = await loadTargetRows(month, targetState.supervisorName);
         await loadOrders();
@@ -519,6 +521,7 @@ async function downloadTargetProgressWorkbook() {
 }
 
 async function refreshSupervisorProgress() {
+    await ensureTargetBase();
     const month = el(`targetProgressMonth`)?.value || currentMonthValue();
     if (el(`targetProgressMonth`)) el(`targetProgressMonth`).value = month;
     const rows = await loadTargetRows(month, targetState.supervisorName);
@@ -534,27 +537,36 @@ function populateProgressFilters() {
     if (productSelect) productSelect.innerHTML = `<option value="">كل الأصناف</option>${targetState.products.map(product => `<option value="${product.name}">${product.name}</option>`).join(``)}`;
 }
 
+let targetBasePromise=null;
+function ensureTargetBase(){
+    if(!targetBasePromise)targetBasePromise=(async()=>{
+        await loadAssignments();
+        if(targetState.repName)targetState.supervisorName=targetState.repManagerMap[targetState.repName]||``;
+        await loadBaseData();
+        populateProgressFilters();
+    })().catch(error=>{targetBasePromise=null;throw error;});
+    return targetBasePromise;
+}
+async function openTargetScreen(action){
+    try{await ensureTargetBase();await action();}
+    catch(error){console.error(`تعذر تحميل بيانات الأهداف`,error);showTargetToast(`تعذر تحميل بيانات الأهداف. حاول مرة أخرى.`,`error`);}
+}
 async function initializeSupervisorTargets() {
     if (targetState.supervisorLoaded) return;
     targetState.supervisorLoaded = true;
     targetState.supervisorName = readAdminSession()?.name || ``;
     if (!targetState.supervisorName) return;
     showTargetUpdateNoticeOnce(`supervisor`, targetState.supervisorName);
-    await loadAssignments();
-    await loadBaseData();
     const month = currentMonthValue();
     if (el(`targetMonthPicker`)) el(`targetMonthPicker`).value = month;
     if (el(`targetProgressMonth`)) el(`targetProgressMonth`).value = month;
-    populateProgressFilters();
-    await refreshTargetEntry();
-
     el(`managerSetTargetsBtn`)?.addEventListener(`click`, async () => {
         setSupervisorTargetSection(`setTargetsSection`);
-        await refreshTargetEntry();
+        await openTargetScreen(refreshTargetEntry);
     });
     el(`managerTargetDashboardBtn`)?.addEventListener(`click`, async () => {
         setSupervisorTargetSection(`targetDashboardSection`);
-        await refreshSupervisorProgress();
+        await openTargetScreen(refreshSupervisorProgress);
     });
     [`managerMyTeamBtn`, `managerFinanceRejectedBtn`, `managerAllOrdersBtn`].forEach(id => el(id)?.addEventListener(`click`, () => setSupervisorTargetSection(el(id)?.dataset.targetSection)));
     el(`targetMonthPicker`)?.addEventListener(`change`, refreshTargetEntry);
@@ -582,6 +594,7 @@ async function findRepresentativeTargetRows(month, repName) {
 }
 
 async function refreshRepresentativeTarget() {
+    await ensureTargetBase();
     const month = el(`repTargetMonth`)?.value || currentMonthValue();
     if (el(`repTargetMonth`)) el(`repTargetMonth`).value = month;
     const rows = await findRepresentativeTargetRows(month, targetState.repName);
@@ -622,9 +635,6 @@ async function initializeRepresentativeTarget() {
     targetState.repName = context.repName || ``;
     if (!targetState.repName) return;
     showTargetUpdateNoticeOnce(`representative`, context.repId || targetState.repName);
-    await loadAssignments();
-    targetState.supervisorName = targetState.repManagerMap[targetState.repName] || ``;
-    await loadBaseData();
     if (el(`repTargetMonth`)) el(`repTargetMonth`).value = currentMonthValue();
     el(`navTargetsBtn`)?.addEventListener(`click`, async () => {
         document.body.dataset.repTab = `targets`;
@@ -632,7 +642,7 @@ async function initializeRepresentativeTarget() {
         if (el(`repTargetScreen`)) el(`repTargetScreen`).style.display = `block`;
         document.querySelectorAll(`.btn-tab`).forEach(button => button.classList.remove(`active`));
         el(`navTargetsBtn`)?.classList.add(`active`);
-        await refreshRepresentativeTarget();
+        await openTargetScreen(refreshRepresentativeTarget);
     });
     el(`repTargetMonth`)?.addEventListener(`change`, refreshRepresentativeTarget);
     document.querySelectorAll(`.target-filter-chip`).forEach(button => button.addEventListener(`click`, async () => {

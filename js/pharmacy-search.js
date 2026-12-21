@@ -1,4 +1,4 @@
-import {readSettingCollection} from './settings-local-cache.js?v=20261215_1';
+import {readSettingCollection} from './settings-local-cache.js?v=20261221_reads2';
 const input = document.getElementById(`pharmacySearchInput`);
 const matches = document.getElementById(`pharmacyMatches`);
 const status = document.getElementById(`pharmacySearchStatus`);

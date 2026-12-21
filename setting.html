@@ -1043,7 +1043,7 @@
         import { getDocFromServer } from './js/firestore-meter.js?v=20261006_reads1';
         import { db, collection, getDocs, deleteDoc, setDoc, doc, addDoc, updateDoc, getDoc, query, where, writeBatch } from './js/firebase.js';
 import {adminReady} from './js/order-admin-session.js?v=20261207-admin';
-import {initializeSettingsCache,readSettingCollection,readSettingDocument,markSettingDatasetsChanged} from './js/settings-local-cache.js?v=20261215_1';
+import {initializeSettingsCache,readSettingCollection,readSettingDocument,markSettingDatasetsChanged} from './js/settings-local-cache.js?v=20261221_reads2';
 initializeSettingsCache((await adminReady).uid);
 
         const repManagerMap = {
@@ -3019,12 +3019,12 @@ initializeSettingsCache((await adminReady).uid);
 <script type="module">
 import {adminReady} from './js/order-admin-session.js?v=20261207-admin';
 await adminReady;
-await import('./js/pharmacy-search.js?v=20261215_local1');
+await import('./js/pharmacy-search.js?v=20261221_reads2');
 </script>
 <script type="module">
 import {adminReady} from './js/order-admin-session.js?v=20261207-admin';
 await adminReady;
-await import('./js/settings-workspace.js?v=20261215_local1');
+await import('./js/settings-workspace.js?v=20261221_reads2');
 </script>
 </body>
 </html>

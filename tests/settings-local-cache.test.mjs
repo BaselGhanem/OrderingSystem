@@ -102,5 +102,25 @@ test('an older in-flight publication cannot clear a newer local invalidation',as
     cache.invalidate(['products']);resolvePublish();
     await first;
     await cache.read(req);await cache.read(req);
-    assert.equal(server,3);
+    assert.equal(server,2); // fresh post-invalidation result is reused, never the pre-write result
+});
+
+test('revision endpoint failure does not repeat complete collection downloads',async()=>{
+    let clock=10000, reads=0;const storage=new Map();let value=[];
+    const create=()=>createSettingsLocalCache({scope:'same-admin',now:()=>clock,
+        storage:{getItem:key=>storage.get(key),setItem:(key,v)=>storage.set(key,v),removeItem:key=>storage.delete(key)},
+        readVersions:async()=>{throw Error('permission-denied');},publishVersions:async()=>{},fallbackAgeMs:1000});
+    const request={key:'pharmacies',local:async()=>value,server:async()=>{reads++;value=['one','two'];return value;},size:rows=>rows.length};
+    const first=create();
+    await Promise.all([first.read(request),first.read(request),first.read(request)]);
+    await first.read(request);
+    await create().read(request);
+    assert.equal(reads,1);
+    first.invalidate(['pharmacies']);
+    await first.read(request);
+    await first.read(request);
+    assert.equal(reads,2);
+    clock+=1100;
+    await first.read(request);
+    assert.equal(reads,3);
 });

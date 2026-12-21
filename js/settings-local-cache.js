@@ -1,6 +1,6 @@
 import {db,collection,doc,setDoc} from './firebase.js';
 import {getDocFromServer,getDocFromCache,getDocsFromServer,getDocsFromCache} from './firestore-meter.js?v=20261006_reads1';
-import {createSettingsLocalCache} from './settings-local-cache-core.mjs?v=1';
+import {createSettingsLocalCache} from './settings-local-cache-core.mjs?v=20261221_reads2';
 
 const shared=Symbol.for('OrderingSystem.settingsLocalCache.v1');
 const reference=()=>doc(db,'system_settings','settings_local_revisions_v1');

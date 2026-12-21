@@ -531,7 +531,7 @@ export default `<!DOCTYPE html>
 
     <script type="module">
         import { db, doc, updateDoc } from './js/firebase.js';
-        import {readSettingCollection,markSettingDatasetsChanged} from './js/settings-local-cache.js?v=20261215_1';
+        import {readSettingCollection,markSettingDatasetsChanged} from './js/settings-local-cache.js?v=20261221_reads2';
 
         const state = {
             rows: [],

@@ -1,4 +1,4 @@
-export function createSettingsLocalCache({storage,scope,now=Date.now,readVersions,publishVersions,onChange=()=>{},newVersion=()=>crypto.randomUUID(),versionMs=120000,maxAgeMs=3600000}) {
+export function createSettingsLocalCache({storage,scope,now=Date.now,readVersions,publishVersions,onChange=()=>{},newVersion=()=>crypto.randomUUID(),versionMs=120000,maxAgeMs=3600000,fallbackAgeMs=300000}) {
     const entries=new Map(), pending=new Map(), generations=new Map(), dirty=new Set();
     let versions=null,lastCheck=-Infinity,versionRequest=null;
     const storageKey=key=>'dad_settings_local_v1:'+scope+':'+key;
@@ -26,17 +26,25 @@ export function createSettingsLocalCache({storage,scope,now=Date.now,readVersion
         })().finally(()=>{versionRequest=null;});
         return versionRequest;
     }
-    const ageOk=(m,rev)=>m&&m.rev===rev&&now()>=m.at&&now()-m.at<maxAgeMs;
+    const ageOk=(m,rev)=>m&&m.verifiedRevision!==false&&m.rev===rev&&now()>=m.at&&now()-m.at<maxAgeMs;
     async function read({key,group=key,local,server,size,force=false}){
         const epoch=generations.get(group)??0;
         const jobKey=key+':'+epoch+':'+force;
         if(pending.has(jobKey))return pending.get(jobKey);
+        if(!force&&pending.has(`${key}:${epoch}:true`))return pending.get(`${key}:${epoch}:true`);
         const job=(async()=>{
             const map=await check();
             const rev=versionOf(group,map);
             const usable=!dirty.has(group);
             const remembered=entries.get(key);
             const persisted=stored(key);
+            // A revision probe can fail while collection reads still succeed. Reuse only a
+            // recent complete server result from this generation; never reuse pre-write data.
+            const freshForFallback=remembered?.meta?.epoch===epoch&&now()>=remembered.meta.at&&now()-remembered.meta.at<Math.min(fallbackAgeMs,maxAgeMs);
+            if(!force&&(!map||!usable)&&freshForFallback)return remembered.value;
+            if(!force&&!map&&usable&&persisted&&now()>=persisted.at&&now()-persisted.at<Math.min(fallbackAgeMs,maxAgeMs)){
+                try{const found=await local();if(size(found)===persisted.size){entries.set(key,{value:found,meta:{...persisted,epoch},group});return found;}}catch{}
+            }
             if(!force&&map&&usable){
                 if(ageOk(remembered?.meta,rev))return remembered.value;
                 if(ageOk(persisted,rev)){
@@ -52,9 +60,9 @@ export function createSettingsLocalCache({storage,scope,now=Date.now,readVersion
             try{
                 const value=await server();
                 if((generations.get(group)??0)===epoch){
-                    const meta={rev,at:now(),size:size(value)};
+                    const meta={rev,at:now(),size:size(value),epoch,verifiedRevision:Boolean(map&&usable)};
                     entries.set(key,{value,meta,group});
-                    if(map&&usable)saveMeta(key,meta);
+                    if(usable)saveMeta(key,meta);
                 }
                 return value;
             }catch(error){
@@ -75,6 +83,7 @@ export function createSettingsLocalCache({storage,scope,now=Date.now,readVersion
         for(const group of groups){
             dirty.add(group);
             generations.set(group,(generations.get(group)??0)+1);
+            forgetMeta(group);
             for(const [key,entry] of entries)if(entry.group===group){entries.delete(key);forgetMeta(key);}
         }
     }
