@@ -1,4 +1,4 @@
-import {readSettingCollection,readSettingDocument,markSettingDatasetsChanged} from './settings-local-cache.js?v=20261221_reads2';
+import {readSettingCollection,readSettingDocument,markSettingDatasetsChanged} from './settings-local-cache.js?v=20261221_shared1';
 import { templateRows, parseBonusRows } from './regular-bonus-import.js?v=20261001_review1';
 import { db, doc, setDoc } from './firebase.js';
 import { getBonusPolicy, productBonusKey, validatePolicy } from './regular-bonus.js?v=20261001_review1';

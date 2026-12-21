@@ -1,3 +1,4 @@
+import {readSharedPharmacies,invalidateSharedPharmacies} from './pharmacy-reference-cache.js?v=20261221_shared1';
 import {db,collection,doc,setDoc} from './firebase.js';
 import {getDocFromServer,getDocFromCache,getDocsFromServer,getDocsFromCache} from './firestore-meter.js?v=20261006_reads1';
 import {createSettingsLocalCache} from './settings-local-cache-core.mjs?v=20261221_reads2';
@@ -37,6 +38,7 @@ export async function readSettingCollection(key,{force=false}={}){
     if(!collections.has(key))throw new Error('Not a settings reference collection');
     const parent=parentApi();
     if(parent)return parent.readCollection(key,{force});
+    if(key==='pharmacies')return readSharedPharmacies({force});
     const ref=collection(db,key);
     if(!initialization)return getDocsFromServer(ref);
     return initialization.read({key,group:key,force,local:()=>getDocsFromCache(ref),server:()=>getDocsFromServer(ref),size:s=>s.size??s.docs.length});
@@ -55,6 +57,7 @@ export async function readSettingDocument(group,path,{force=false}={}){
 export function markSettingDatasetsChanged(...groups){
     const parent=parentApi();
     if(parent){parent.mark(...groups);return;}
+    if(groups.includes('pharmacies'))invalidateSharedPharmacies();
     if(!initialization)return;
     initialization.invalidate(groups);
     for(const group of groups)publishing.add(group);

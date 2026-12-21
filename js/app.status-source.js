@@ -1,3 +1,4 @@
+import {readSharedPharmacies,isVerifiedPharmacySnapshot} from './pharmacy-reference-cache.js?v=20261221_shared1';
 import { currentReportingRepresentative } from './representative-labels.mjs';
 
 function extraItemCount(order = {}) {
@@ -23,7 +24,7 @@ function bindExtraNoteMarker(row, noteSelector, nameCell) {
     note.addEventListener(`input`, update);
     update();
 }
-import { ensureForecastBeforeOrder } from './forecast-store.js?v=20261102_monthly_append_v2';
+import { ensureForecastBeforeOrder } from './forecast-store.js?v=20261221_shared1';
 import { loadBonusConfiguration, attachBonusRow } from './regular-bonus.js?v=20261001_bonus1';
 import { db, collection, getDocs, query, where, addDoc, doc, updateDoc, getDoc, setDoc, onSnapshot } from './firebase.js';
 import { createOrderingReferenceStore } from './order-reference-cache.mjs?v=20261207-spark';
@@ -2172,7 +2173,7 @@ const fromVerifiedServer = snap => snap.metadata?.fromCache === false && snap.me
 function getActiveOrderingDirectory(){
     return orderReference('directory',async()=>{
         const [repsSnap,pharmaciesSnap]=await Promise.all([
-            getDocs(collection(db,'reps')),getDocs(collection(db,'pharmacies'))
+            getDocs(collection(db,'reps')),readSharedPharmacies()
         ]);
         const active=collectActiveRepKeysFromSnapshot(pharmaciesSnap);
         const ids=new Set(active.ids),names=new Set(active.names);
@@ -2183,7 +2184,7 @@ function getActiveOrderingDirectory(){
             if(typeof repName!=='string'||!(typeof repId==='string'||typeof repId==='number'))return;
             if(ids.has(String(repId))||names.has(repName.trim().toLocaleLowerCase()))reps.push({id:String(repId),name:repName});
         });
-        return {value:reps,verified:fromVerifiedServer(repsSnap)&&fromVerifiedServer(pharmaciesSnap)};
+        return {value:reps,verified:fromVerifiedServer(repsSnap)&&isVerifiedPharmacySnapshot(pharmaciesSnap)};
     });
 }
 

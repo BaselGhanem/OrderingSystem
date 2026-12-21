@@ -1,3 +1,4 @@
+import {readSharedPharmacies} from './pharmacy-reference-cache.js?v=20261221_shared1';
 import { currentReportingRepresentative as repDisplay } from './representative-labels.mjs';
 import { db, collection, getDocs, query, where, doc, getDoc, setDoc } from './firebase.js';
 
@@ -198,7 +199,7 @@ async function loadBaseData() {
     const [productsSnap, repsSnap, pharmaciesSnap] = await Promise.all([
         getDocs(collection(db, `products`)),
         getDocs(collection(db, `reps`)),
-        getDocs(collection(db, `pharmacies`))
+        readSharedPharmacies()
     ]);
     targetState.products = [];
     productsSnap.forEach(productDoc => {

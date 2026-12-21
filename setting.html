@@ -1044,7 +1044,7 @@
         import { db, collection, getDocs, deleteDoc, setDoc, doc, addDoc, updateDoc, getDoc, query, where, writeBatch } from './js/firebase.js';
 import { currentReportingRepresentative as repDisplay } from './js/representative-labels.mjs';
 import {adminReady} from './js/order-admin-session.js?v=20261207-admin';
-import {initializeSettingsCache,readSettingCollection,readSettingDocument,markSettingDatasetsChanged} from './js/settings-local-cache.js?v=20261221_reads2';
+import {initializeSettingsCache,readSettingCollection,readSettingDocument,markSettingDatasetsChanged} from './js/settings-local-cache.js?v=20261221_shared1';
 initializeSettingsCache((await adminReady).uid);
 
         const repManagerMap = {
@@ -2762,7 +2762,7 @@ initializeSettingsCache((await adminReady).uid);
             try {
                 const [repsSnap, pharmaciesSnap] = await Promise.all([
                     getDocs(collection(db, `reps`)),
-                    getDocs(collection(db, `pharmacies`))
+                    readSettingCollection('pharmacies')
                 ]);
                 const activeIds = new Set();
                 const activeNames = new Set();
@@ -3020,12 +3020,12 @@ initializeSettingsCache((await adminReady).uid);
 <script type="module">
 import {adminReady} from './js/order-admin-session.js?v=20261207-admin';
 await adminReady;
-await import('./js/pharmacy-search.js?v=20261221_rep_display');
+await import('./js/pharmacy-search.js?v=20261221_shared1');
 </script>
 <script type="module">
 import {adminReady} from './js/order-admin-session.js?v=20261207-admin';
 await adminReady;
-await import('./js/settings-workspace.js?v=20261221_rep_display');
+await import('./js/settings-workspace.js?v=20261221_shared1');
 </script>
 </body>
 </html>

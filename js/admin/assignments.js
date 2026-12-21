@@ -36,7 +36,7 @@ export default `<!DOCTYPE html>
 <script type="module">
 import { db, collection, getDocs, query, where, doc, setDoc, updateDoc } from './js/firebase.js';
 import { currentReportingRepresentative as repDisplay } from './js/representative-labels.mjs';
-import {readSettingCollection,readSettingDocument,markSettingDatasetsChanged} from './js/settings-local-cache.js?v=20261221_reads2';
+import {readSettingCollection,readSettingDocument,markSettingDatasetsChanged} from './js/settings-local-cache.js?v=20261221_shared1';
 
 const DEFAULT_ASSIGNMENTS = {
   'مراد عمر':'محمد طوالبه','مؤيد الزعبي':'محمد طوالبه','محمد عبدربه':'محمد طوالبه',

@@ -532,7 +532,7 @@ export default `<!DOCTYPE html>
     <script type="module">
         import { db, doc, updateDoc } from './js/firebase.js';
 import { currentReportingRepresentative as repDisplay } from './js/representative-labels.mjs';
-        import {readSettingCollection,markSettingDatasetsChanged} from './js/settings-local-cache.js?v=20261221_reads2';
+        import {readSettingCollection,markSettingDatasetsChanged} from './js/settings-local-cache.js?v=20261221_shared1';
 
         const state = {
             rows: [],

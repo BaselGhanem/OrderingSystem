@@ -1,8 +1,8 @@
 const loaders = {
     manage: () => import(`./admin/manage.js?v=20261221_rep_display`),
     overview: () => import(`./admin/overview.js?v=20261221_rep_display`),
-    assignments: () => import(`./admin/assignments.js?v=20261221_rep_display`),
-    areas: () => import(`./admin/areas.js?v=20261221_rep_display`)
+    assignments: () => import(`./admin/assignments.js?v=20261221_shared1`),
+    areas: () => import(`./admin/areas.js?v=20261221_shared1`)
 };
 const titles = {manage: `إدارة الطلبيات`, overview: `لوحة القيادة`, assignments: `تغيير المشرف`, areas: `تدقيق المناطق`};
 const pending = new Set();

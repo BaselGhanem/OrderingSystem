@@ -1,6 +1,7 @@
+import {readSharedPharmacies} from './pharmacy-reference-cache.js?v=20261221_shared1';
 import {isMasterUnlocked,decryptWithMaster} from './settings-master-session.js?v=20261215_2';
 import { db } from './firebase.js';
-import { collection, doc, query, orderBy, documentId, limit, startAfter, getDocFromServer, getDocsFromServer, getDocFromCache, getDocsFromCache, FieldPath, arrayUnion, setDoc, writeBatch, runTransaction, serverTimestamp } from './firestore-meter.js?v=20261006_reads1';
+import { collection, doc, query, orderBy, documentId, limit, startAfter, getDocFromServer, getDocsFromServer, getDocFromCache, FieldPath, arrayUnion, setDoc, writeBatch, runTransaction, serverTimestamp } from './firestore-meter.js?v=20261006_reads1';
 import { ammanMonth, validMonth, repDocumentId, resolveRoutes, eligibleRows, isComplete, permitActive, progress } from './forecast-core.js?v=20261102_monthly_append_v2';
 
 const configRef = () => doc(db, `system_settings`, `forecast`);
@@ -45,17 +46,7 @@ const rows = snapshot => snapshot.docs.map(item => ({ ...item.data(), id: item.i
 const pendingReads = new Map();
 const recentReads = new Map();
 const ROUTING_CACHE_MS = 5 * 60 * 1000;
-const ROUTING_PERSISTED_MS = 30 * 60 * 1000;
-const ROUTING_MARKER_KEY = `dad_forecast_full_routing_cache_v1`;
-function routingMarker() {
-    try {
-        const value = JSON.parse(localStorage.getItem(ROUTING_MARKER_KEY) || `null`);
-        return Number.isInteger(value?.pharmacies) && value.pharmacies > 0 && Number.isInteger(value?.reps) && value.reps > 0 ? value : null;
-    } catch { return null; }
-}
-function markRouting(pharmacies, reps, assignments) {
-    try { localStorage.setItem(ROUTING_MARKER_KEY, JSON.stringify({ pharmacies: pharmacies.size, reps: reps.size, assignmentsExist: assignments.exists(), at: Date.now() })); } catch {}
-}
+let forceRouting=false;
 function shareRead(key, action, maxAgeMs = 0) {
     const cached = recentReads.get(key);
     if (maxAgeMs > 0 && cached && cached.expiresAt > Date.now()) return Promise.resolve(cached.value);
@@ -69,7 +60,7 @@ function shareRead(key, action, maxAgeMs = 0) {
 }
 export function invalidateRoutingCache() {
     recentReads.clear();
-    try { localStorage.removeItem(ROUTING_MARKER_KEY); } catch {}
+    forceRouting=true;
 }
 export function errorMessage(error) {
     return /(^|\/)resource-exhausted$/.test(error?.code || ``) ? `وصل Firestore إلى حد الاستهلاك أو الطلبات. تعذر التحقق من البيانات؛ راجع Usage في Firebase قبل إعادة المحاولة.` : error?.message || `تعذر إتمام العملية`;
@@ -104,32 +95,19 @@ export function loadConfig({ preferCache = false } = {}) {
     }, preferCache ? 30000 : 15000);
 }
 async function loadRouting() {
-    return shareRead(`routing`, async () => {
-        const pharmaciesRef = collection(db, `pharmacies`), repsRef = collection(db, `reps`);
+    const force=forceRouting;
+    forceRouting=false;
+    return shareRead(`routing:${force}`, async () => {
+        const repsRef = collection(db, `reps`);
         const assignmentsRef = doc(db, `system_settings`, `rep_supervisor_assignments`);
-        const marker = routingMarker();
-        let pharmacies = null, reps = null, assignments = null;
-        // Only trust a cached collection if this browser previously fetched the
-        // FULL collections and the number of cached documents still matches.
-        // Otherwise query the server and retain existing correctness checks.
-        if (marker && Date.now() - marker.at < ROUTING_PERSISTED_MS) {
-            try {
-                const cache = await Promise.all([
-                    getDocsFromCache(pharmaciesRef), getDocsFromCache(repsRef),
-                    marker.assignmentsExist === false ? Promise.resolve({ exists: () => false }) : getDocFromCache(assignmentsRef)
-                ]);
-                if (cache[0].size === marker.pharmacies && cache[1].size === marker.reps) [pharmacies, reps, assignments] = cache;
-            } catch { /* Cache incomplete: use the server. */ }
-        }
-        if (!pharmacies || !reps || !assignments) {
-            [pharmacies, reps, assignments] = await Promise.all([
-                getDocsFromServer(pharmaciesRef), getDocsFromServer(repsRef), getDocFromServer(assignmentsRef)
-            ]);
-            markRouting(pharmacies, reps, assignments);
-        }
+        const [pharmacies,reps,assignments]=await Promise.all([
+            readSharedPharmacies({force}),
+            shareRead(`routing-reps:${force}`,()=>getDocsFromServer(repsRef),ROUTING_CACHE_MS),
+            shareRead(`routing-assignments:${force}`,()=>getDocFromServer(assignmentsRef),ROUTING_CACHE_MS)
+        ]);
         const repRows = rows(reps), pharmacyRows = rows(pharmacies);
         return { reps: repRows, pharmacies: pharmacyRows, ...resolveRoutes(pharmacyRows, repRows, assignments.exists() ? assignments.data()?.assignments : {}) };
-    }, ROUTING_CACHE_MS);
+    });
 }
 export function loadDataset(month, { routingOnly = false } = {}) {
     if (!validMonth(month)) throw new Error(`اختر شهرا صحيحا`);

@@ -1,5 +1,5 @@
 import { currentReportingRepresentative as repDisplay } from './representative-labels.mjs';
-import {readSettingCollection} from './settings-local-cache.js?v=20261221_reads2';
+import {readSettingCollection} from './settings-local-cache.js?v=20261221_shared1';
 const input = document.getElementById(`pharmacySearchInput`);
 const matches = document.getElementById(`pharmacyMatches`);
 const status = document.getElementById(`pharmacySearchStatus`);
