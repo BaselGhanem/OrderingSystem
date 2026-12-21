@@ -35,6 +35,7 @@ export default `<!DOCTYPE html>
   </main>
 <script type="module">
 import { db, collection, getDocs, query, where, doc, setDoc, updateDoc } from './js/firebase.js';
+import { currentReportingRepresentative as repDisplay } from './js/representative-labels.mjs';
 import {readSettingCollection,readSettingDocument,markSettingDatasetsChanged} from './js/settings-local-cache.js?v=20261221_reads2';
 
 const DEFAULT_ASSIGNMENTS = {
@@ -59,7 +60,7 @@ function showStatus(message,type){statusBox.textContent=message;statusBox.classN
 function updateView(){
   const repName=repSelect.options[repSelect.selectedIndex]?.dataset?.name||'';
   const current=assignments[repName]||'غير محدد';
-  currentAssignment.textContent=repName?\`المشرف الحالي للمندوب \${repName}: \${current}\`:'اختر مندوبًا لعرض المشرف الحالي.';
+  currentAssignment.textContent=repName?\`المشرف الحالي للمندوب \${repDisplay(repName)}: \${current}\`:'اختر مندوبًا لعرض المشرف الحالي.';
   if(repName && current!=='غير محدد') supervisorSelect.value=current;
   saveBtn.disabled=!(repName&&supervisorSelect.value);
 }
@@ -77,7 +78,7 @@ async function loadPage(){
     pharmaciesSnap.forEach(d=>{const row=d.data()||{};const id=String(row.rep_id||row.repId||\`\`).trim();const name=String(row.repName||row.rep_name||row.rep||\`\`).trim().toLocaleLowerCase();if(id)activeIds.add(id);if(name)activeNames.add(name);});
     reps=repsSnap.docs.map(d=>({id:d.id,...d.data()})).filter(r=>r.name&&(activeIds.has(r.id)||activeNames.has(String(r.name).trim().toLocaleLowerCase()))).sort((a,b)=>a.name.localeCompare(b.name,\`ar\`));
     repSelect.innerHTML='<option value="">-- اختر المندوب --</option>';
-    reps.forEach(rep=>{const o=document.createElement('option');o.value=rep.id;o.textContent=rep.name;o.dataset.name=rep.name;repSelect.appendChild(o);});
+    reps.forEach(rep=>{const o=document.createElement('option');o.value=rep.id;o.textContent=repDisplay(rep.name);o.dataset.name=rep.name;repSelect.appendChild(o);});
     updateView();
   }catch(error){console.error(error);repSelect.innerHTML='<option value="">فشل تحميل المندوبين</option>';showStatus('تعذر تحميل البيانات من Firebase.','error');}
 }
@@ -113,7 +114,7 @@ saveBtn.addEventListener('click',async()=>{
     });
     await Promise.all(updates);
     localStorage.setItem('dad_cache_invalidated_at',new Date().toISOString());
-    currentAssignment.textContent=\`المشرف الحالي للمندوب \${repName}: \${supervisorName}\`;
+    currentAssignment.textContent=\`المشرف الحالي للمندوب \${repDisplay(repName)}: \${supervisorName}\`;
     showStatus(\`تم تغيير مشرف \${repName} إلى \${supervisorName} وتحديث \${updatedOrders} طلبية نشطة. قم بتحديث صفحات النظام المفتوحة لتطبيق الربط فورًا.\`,'success');
   }catch(error){console.error(error);showStatus('حدث خطأ أثناء الحفظ أو تحديث الطلبيات. لم يكتمل التغيير.','error');}
   finally{saveBtn.disabled=false;saveBtn.innerHTML='<i class="ph ph-floppy-disk"></i> حفظ وتطبيق التغيير';}

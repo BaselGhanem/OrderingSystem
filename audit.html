@@ -297,6 +297,7 @@ await loadAuditDateTool();
 <div id="toast-container"></div>
 <script type="module">
 import { db, collection, getDocs, doc, updateDoc, query, where, orderBy, limit, startAfter, documentId } from './js/firebase.js';
+import { currentReportingRepresentative as repDisplay } from './js/representative-labels.mjs';
 import {adminReady} from './js/order-admin-session.js?v=20261207-admin';
 await adminReady;
 if (!document.documentElement.classList.contains('settings-embedded-audit')) throw new Error('Open audit from the settings workspace.');
@@ -1174,7 +1175,7 @@ if (key === `pharmacy`) {
 return String(order.pharmacyName || ``).trim();
 }
 if (key === `representative`) {
-return String(order.repName || order.representativeName || ``).trim();
+return String(repDisplay(order.repName || order.representativeName) || ``).trim();
 }
 if (key === `status`) {
 return statusLabel(primaryStatus(order));
@@ -1289,7 +1290,7 @@ return `<tr>
 <strong>${escapeHtml(order.pharmacyName || `-`)}</strong>
 <div class="audit-mini">${escapeHtml(getPharmacyCode(order) || `-`)}</div>
 </td>
-<td>${escapeHtml(order.repName || order.representativeName || `-`)}</td>
+<td>${escapeHtml(repDisplay(order.repName || order.representativeName) || `-`)}</td>
 <td><span class="audit-badge ${badgeClass(status)}">${escapeHtml(statusLabel(status))}</span></td>
 <td>
 <span class="audit-badge ${follow.ownerKey === `none` ? `danger` : follow.ownerKey ? `warn` : ``}">
@@ -1319,7 +1320,7 @@ state.selectedOrder = order;
 const status = primaryStatus(order);
 const follow = getWorkflowFollowUp(order);
 $(`panelTitle`).textContent = `طلبية ${String(order.id || ``).substring(0, 10).toUpperCase()}`;
-$(`panelSubtitle`).textContent = `${order.pharmacyName || `-`} / ${order.repName || order.representativeName || `-`} / ${statusLabel(status)}`;
+$(`panelSubtitle`).textContent = `${order.pharmacyName || `-`} / ${repDisplay(order.repName || order.representativeName) || `-`} / ${statusLabel(status)}`;
 $(`panelContent`).innerHTML = `<div class="audit-panel-layout">
 <div class="audit-panel-main">
 <div class="audit-detail-grid">
@@ -1327,7 +1328,7 @@ $(`panelContent`).innerHTML = `<div class="audit-panel-layout">
 <div class="audit-info-box"><span>آخر تحديث</span><strong>${escapeHtml(formatDateTime(order.updatedAt || order.changedAt || order.modifiedAt))}</strong></div>
 <div class="audit-info-box"><span>الصيدلية</span><strong>${escapeHtml(order.pharmacyName || `-`)}</strong></div>
 <div class="audit-info-box"><span>كود الصيدلية</span><strong>${escapeHtml(getPharmacyCode(order) || `-`)}</strong></div>
-<div class="audit-info-box"><span>المندوب</span><strong>${escapeHtml(order.repName || order.representativeName || `-`)}</strong></div>
+<div class="audit-info-box"><span>المندوب</span><strong>${escapeHtml(repDisplay(order.repName || order.representativeName) || `-`)}</strong></div>
 <div class="audit-info-box"><span>قيمة الطلبية</span><strong>${formatMoney(order.grandTotal || order.total || 0)} د.أ</strong></div>
 <div class="audit-info-box"><span>الحالة الحالية</span><strong>${escapeHtml(statusLabel(status))}</strong></div>
 <div class="audit-info-box"><span>المطلوب من</span><strong>${escapeHtml(follow.owner)} — ${escapeHtml(follow.detail)}</strong></div>
@@ -1547,7 +1548,7 @@ const base = {
 [`تاريخ الطلبية`]: formatDateTime(order.createdAt || order.date || order.timestamp),
 [`كود الصيدلية`]: getPharmacyCode(order),
 [`اسم الصيدلية`]: order.pharmacyName || ``,
-[`المندوب`]: order.repName || order.representativeName || ``,
+[`المندوب`]: repDisplay(order.repName || order.representativeName) || ``,
 [`الحالة`]: statusLabel(status),
 [`المطلوب من`]: follow.owner || ``,
 [`تفصيل المطلوب`]: follow.detail || ``,

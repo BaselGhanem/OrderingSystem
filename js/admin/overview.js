@@ -1237,6 +1237,7 @@ export default `<!DOCTYPE html>
 
   <script type="module">
     import { initializeApp } from "https://www.gstatic.com/firebasejs/10.11.0/firebase-app.js";
+import { currentReportingRepresentative as repDisplay } from './js/representative-labels.mjs';
     import {
       getFirestore,
       collection,
@@ -1706,7 +1707,7 @@ export default `<!DOCTYPE html>
         __dateTs: date?.getTime() || 0,
         __pharmacyName: pharmacyName,
         __pharmacyCode: pharmacyCode,
-        __repName: repName,
+        __repName: repDisplay(repName),
         __note: note,
         __total: total,
         __search: normalizeSearch(\`\${order.id || \`\`} \${pharmacyCode} \${pharmacyName} \${repName} \${note} \${status} \${statusLabel(status)}\`),

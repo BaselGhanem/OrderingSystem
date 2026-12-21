@@ -201,7 +201,7 @@ function initializeManagerView(managerName, representatives) {
             const button = document.createElement(`button`);
             button.type = `button`;
             button.className = `btn-primary`;
-            button.textContent = rep.name;
+            button.textContent = currentReportingRepresentative(rep.name);
             button.addEventListener(`click`, () => {
                 const session = getAdminSession();
                 if (session?.type !== `manager` || session.name !== managerName) return goToLogin();
@@ -2017,7 +2017,7 @@ function showRepresentativeHome() {
     if (!currentRepId && !loadRepSession()) return goToLogin();
     const userInfo = getEl(`userInfo`);
     if (userInfo) userInfo.style.display = `flex`;
-    if (getEl(`currentRepName`)) getEl(`currentRepName`).innerHTML = `<i class="ph ph-user"></i> المندوب: <b>${escapePrintHtml(currentRepName)}</b>`;
+    if (getEl(`currentRepName`)) getEl(`currentRepName`).innerHTML = `<i class="ph ph-user"></i> المندوب: <b>${escapePrintHtml(currentReportingRepresentative(currentRepName))}</b>`;
     document.body.dataset.repTab = `my-orders`;
     document.querySelectorAll(`.screen`).forEach(screen => screen.style.display = `none`);
     if (getEl(`myOrdersScreen`)) getEl(`myOrdersScreen`).style.display = `block`;
@@ -2258,6 +2258,7 @@ async function loadInitialData() {
                 const opt = document.createElement('option');
                 opt.value = d.id;
                 opt.textContent = d.name;
+                opt.label = currentReportingRepresentative(d.name);
                 repSelect.appendChild(opt);
             });
             const lastRepId = localStorage.getItem('dad_last_rep_id');
@@ -2296,7 +2297,7 @@ async function bootstrapPage(representatives = []) {
             getEl(`logoutBtn`).hidden = true;
             getEl(`backToSupervisorBtn`).hidden = false;
             getEl(`userInfo`).style.display = `flex`;
-            getEl(`currentRepName`).textContent = `طلبية بالنيابة عن ${currentRepName}`;
+            getEl(`currentRepName`).textContent = `طلبية بالنيابة عن ${currentReportingRepresentative(currentRepName)}`;
         } else if (!loadRepSession()) return goToLogin();
 
         const ctxRaw = sessionStorage.getItem(`activeOrderContext`);
@@ -2325,7 +2326,7 @@ async function bootstrapPage(representatives = []) {
             getEl(`navOrderBtn`)?.classList.add(`active`);
             const fab = getEl(`newOrderFab`);
             if (fab) fab.style.display = isAdmin ? `none` : `flex`;
-            if (getEl(`currentRepName`)) getEl(`currentRepName`).innerHTML = `<i class="ph ph-user"></i> المندوب: <b>${escapePrintHtml(currentRepName)}</b>`;
+            if (getEl(`currentRepName`)) getEl(`currentRepName`).innerHTML = `<i class="ph ph-user"></i> المندوب: <b>${escapePrintHtml(currentReportingRepresentative(currentRepName))}</b>`;
             if (getEl(`orderPharmacyName`)) {
                 getEl(`orderPharmacyName`).innerHTML = `${escapePrintHtml(currentPharmacyName)}
                     <button id="showPharmHistoryBtn" class="btn-icon" style="font-size: 0.8rem; padding: 4px 8px; margin-right: 10px;" title="تاريخ آخر طلبية">
@@ -2435,7 +2436,7 @@ function bindPharmacyHistoryButton() {
                     tr.className = `row-${o.status}`;
                     tr.innerHTML = `
                         <td>${formatOrderLastAction(o)}</td>
-                        <td>${escapePrintHtml(o.repName || '-')}</td>
+                        <td>${escapePrintHtml(currentReportingRepresentative(o.repName || o.representativeName) || '-')}</td>
                         <td>${parseAppNumber(o.grandTotal).toLocaleString('en-US', { minimumFractionDigits: 2 })} د.ا</td>
                         <td><span class="status-badge ${getEffectiveOrderStatus(o)}">${getWorkflowStatusLabel(getEffectiveOrderStatus(o))}</span></td>
                         <td><button class="action-btn edit-btn btn-view-history" title="عرض التفاصيل"><i class="ph ph-eye"></i></button></td>
@@ -3947,7 +3948,7 @@ async function openEditOrder(orderId, userType) {
     if(mainRepSelect && !lockRepSelection) {
         Array.from(mainRepSelect.options).forEach(opt => {
             if (opt.value) {
-                repOptionsHTML += `<option value="${escapePrintHtml(opt.value)}" ${opt.value === order.repId ? 'selected' : ''}>${escapePrintHtml(opt.textContent)}</option>`;
+                repOptionsHTML += `<option value="${escapePrintHtml(opt.value)}" ${opt.value === order.repId ? 'selected' : ''} label="${escapePrintHtml(currentReportingRepresentative(opt.textContent))}">${escapePrintHtml(opt.textContent)}</option>`;
             }
         });
     }
@@ -3956,7 +3957,7 @@ async function openEditOrder(orderId, userType) {
         ? `
                     <div style="flex: 1; min-width: 200px;">
                         <label style="font-weight: 600; font-size: 14px; margin-bottom: 8px; display: block; color: #333;">المندوب:</label>
-                        <input type="text" value="${escapePrintHtml(originalRepName || 'غير محدد')}" readonly style="width: 100%; padding: 10px; border: 1px solid #cbd5e1; border-radius: 6px; outline: none; font-family: inherit; font-size: 14px; background: #f8fafc; color: #334155;">
+                        <input type="text" value="${escapePrintHtml(currentReportingRepresentative(originalRepName) || 'غير محدد')}" readonly style="width: 100%; padding: 10px; border: 1px solid #cbd5e1; border-radius: 6px; outline: none; font-family: inherit; font-size: 14px; background: #f8fafc; color: #334155;">
                         <input type="hidden" id="editRepId" value="${escapePrintHtml(originalRepId)}">
                     </div>`
         : `
@@ -4382,7 +4383,7 @@ async function loadReports() {
                 tr.innerHTML = `
                     <td data-label="تحديد"><input type="checkbox" class="report-order-checkbox" value="${o.id}" style="width:18px;height:18px;cursor:pointer;margin:0;"></td>
                     <td data-label="آخر تحديث">${formatOrderLastAction(o)}</td>
-                    <td data-label="المندوب" class="rep-col">${o.repName || '-'}</td>
+                    <td data-label="المندوب" class="rep-col">${escapePrintHtml(currentReportingRepresentative(o.repName || o.representativeName) || '-')}</td>
                     <td data-label="الصيدلية" class="pharm-col">${o.pharmacyName || '-'}</td>
                     <td data-label="القيمة">${parseAppNumber(o.grandTotal).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</td>
                     <td data-label="الحالة"><span class="status-badge ${getEffectiveOrderStatus(o)}">${getWorkflowStatusLabel(getEffectiveOrderStatus(o))}</span></td>

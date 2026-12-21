@@ -1,4 +1,4 @@
-import { mountForecast } from './forecast-ui.js?v=20261215_master2';
+import { mountForecast } from './forecast-ui.js?v=20261221_rep_display';
 const host = document.getElementById(`forecastAdminPanel`);
 let loaded = false;
 export function resetForecast() { loaded=false; host?.replaceChildren(); }

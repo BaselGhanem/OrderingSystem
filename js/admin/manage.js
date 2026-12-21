@@ -1234,6 +1234,7 @@ export default `<!DOCTYPE html>
 
   <script type="module">
     import { initializeApp } from "https://www.gstatic.com/firebasejs/10.11.0/firebase-app.js";
+import { currentReportingRepresentative as repDisplay } from './js/representative-labels.mjs';
     import {
       getFirestore,
       collection,
@@ -2065,7 +2066,7 @@ export default `<!DOCTYPE html>
             <td class="num">\${index + 1}</td>
             <td class="num date-cell">\${escapeHtml(getOrderDateOnly(order))}</td>
             <td class="num time-cell">\${escapeHtml(getOrderTimeOnly(order))}</td>
-            <td title="\${escapeAttr(getRepName(order))}">\${escapeHtml(getRepName(order))}</td>
+            <td title="\${escapeAttr(repDisplay(getRepName(order)))}">\${escapeHtml(repDisplay(getRepName(order)))}</td>
             <td class="pharmacy-cell" title="\${escapeAttr(getPharmacyLabel(order))}">\${pharmacyDisplayHtml(order)}</td>
             <td class="money">\${formatMoney(getOrderTotal(order))}</td>
             <td title="\${escapeAttr(fieldLabel)}">\${escapeHtml(fieldLabel)}</td>
@@ -2112,7 +2113,7 @@ export default `<!DOCTYPE html>
       detailsContent.innerHTML = \`
         <div class="modal-grid">
           <div class="field"><label>تاريخ الطلبية</label><input id="editCreatedAt" type="datetime-local" value="\${escapeAttr(toDateTimeLocalValue(parseOrderDate(order)))}" /></div>
-          <div class="field"><label>اسم المندوب</label><input id="editRepName" value="\${escapeAttr(getRepName(order) === \`-\` ? \`\` : getRepName(order))}" /></div>
+          <div class="field"><label>اسم المندوب</label><input id="editRepName" value="\${escapeAttr(getRepName(order) === \`-\` ? \`\` : repDisplay(getRepName(order)))}" /></div>
           <div class="field"><label>رقم / ID المندوب</label><input id="editRepId" value="\${escapeAttr(order.repId || \`\`)}" /></div>
           <div class="field"><label>مدير / مشرف المندوب</label><input id="editManagerName" value="\${escapeAttr(order.managerName || \`\`)}" /></div>
           <div class="field"><label>اسم الصيدلية</label><input id="editPharmacyName" value="\${escapeAttr(getPharmacyName(order) === \`-\` ? \`\` : getPharmacyName(order))}" /></div>
@@ -2209,8 +2210,11 @@ export default `<!DOCTYPE html>
       const items = collectEditedItems();
       if (!items.length) return showToast(\`لا يمكن حفظ طلبية بدون أصناف.\`, \`warning\`);
       const createdAtInput = document.getElementById(\`editCreatedAt\`)?.value || \`\`;
+      const originalRepName = getRepName(order) === \`-\` ? \`\` : getRepName(order);
+      const enteredRepName = document.getElementById(\`editRepName\`)?.value.trim() || \`\`;
+      const storedRepName = enteredRepName === repDisplay(originalRepName) ? originalRepName : enteredRepName;
       const updates = {
-        repName: document.getElementById(\`editRepName\`)?.value.trim() || \`\`,
+        repName: storedRepName,
         repId: document.getElementById(\`editRepId\`)?.value.trim() || \`\`,
         managerName: document.getElementById(\`editManagerName\`)?.value.trim() || \`\`,
         pharmacyName: document.getElementById(\`editPharmacyName\`)?.value.trim() || \`\`,
@@ -2237,7 +2241,7 @@ export default `<!DOCTYPE html>
             itemsCount: getOrderItems(order).length
           },
           newValue: {
-            repName: document.getElementById(\`editRepName\`)?.value.trim() || \`\`,
+            repName: storedRepName,
             pharmacyName: document.getElementById(\`editPharmacyName\`)?.value.trim() || \`\`,
             pharmacyCode: document.getElementById(\`editPharmacyCode\`)?.value.trim() || \`\`,
             grandTotal: parseNumber(document.getElementById(\`editGrandTotal\`)?.value),
@@ -2482,7 +2486,7 @@ export default `<!DOCTYPE html>
       const rows = [[\`Order ID\`, \`Date\`, \`Time\`, \`Rep\`, \`Pharmacy\`, \`Pharmacy Code\`, \`Total\`, \`Status\`, \`Status Arabic\`]];
       currentFilteredOrders.forEach(order => {
         const status = getPrimaryStatus(order) || order.status || \`\`;
-        rows.push([order.id || \`\`, getOrderDateOnly(order), getOrderTimeOnly(order), getRepName(order), getPharmacyName(order), getPharmacyCode(order), getOrderTotal(order), status, getArabicStatusName(status)]);
+        rows.push([order.id || \`\`, getOrderDateOnly(order), getOrderTimeOnly(order), repDisplay(getRepName(order)), getPharmacyName(order), getPharmacyCode(order), getOrderTotal(order), status, getArabicStatusName(status)]);
       });
       const csv = rows.map(row => row.map(value => \`"\${String(value ?? \`\`).replace(/"/g, \`""\`)}"\`).join(\`,\`)).join(\`\\n\`);
       const blob = new Blob([\`\\uFEFF\${csv}\`], { type: \`text/csv;charset=utf-8;\` });

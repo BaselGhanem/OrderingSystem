@@ -1,3 +1,4 @@
+import { currentReportingRepresentative as repDisplay } from './representative-labels.mjs';
 import { db, collection, getDocs, query, where, doc, getDoc, setDoc } from './firebase.js';
 
 const TARGETS_COLLECTION = `monthly_targets`;
@@ -315,7 +316,7 @@ function renderTargetEntryTable(rows = []) {
     const head = el(`targetEntryHead`);
     const body = el(`targetEntryBody`);
     if (!head || !body) return;
-    head.innerHTML = `<tr><th class="target-sticky-product">الصنف</th>${targetState.reps.map(rep => `<th>${rep.name}</th>`).join(``)}</tr>`;
+    head.innerHTML = `<tr><th class="target-sticky-product">الصنف</th>${targetState.reps.map(rep => `<th>${repDisplay(rep.name)}</th>`).join(``)}</tr>`;
     if (targetState.products.length === 0 || targetState.reps.length === 0) {
         body.innerHTML = `<tr><td colspan="${Math.max(1, targetState.reps.length + 1)}"><div class="empty-state"><h3>لا توجد أصناف أو مندوبون مرتبطون بهذا المشرف</h3></div></td></tr>`;
         return;
@@ -457,7 +458,7 @@ function renderProgressTable(rows) {
     }
     body.innerHTML = filtered.map(row => `
         <tr>
-            <td>${row.repName}</td>
+            <td>${repDisplay(row.repName)}</td>
             <td><strong>${row.product.name}</strong>${productCode(row.product) ? `<small class="target-product-code">${productCode(row.product)}</small>` : ``}</td>
             <td>${row.targetQty.toLocaleString(`en-US`)}</td>
             <td>${row.soldQty.toLocaleString(`en-US`)}</td>
@@ -533,7 +534,7 @@ async function refreshSupervisorProgress() {
 function populateProgressFilters() {
     const repSelect = el(`targetProgressRepFilter`);
     const productSelect = el(`targetProgressProductFilter`);
-    if (repSelect) repSelect.innerHTML = `<option value="">كل المندوبين</option>${targetState.reps.map(rep => `<option value="${rep.name}">${rep.name}</option>`).join(``)}`;
+    if (repSelect) repSelect.innerHTML = `<option value="">كل المندوبين</option>${targetState.reps.map(rep => `<option value="${rep.name}">${repDisplay(rep.name)}</option>`).join(``)}`;
     if (productSelect) productSelect.innerHTML = `<option value="">كل الأصناف</option>${targetState.products.map(product => `<option value="${product.name}">${product.name}</option>`).join(``)}`;
 }
 

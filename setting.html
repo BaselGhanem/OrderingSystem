@@ -1042,6 +1042,7 @@
     <script type="module">
         import { getDocFromServer } from './js/firestore-meter.js?v=20261006_reads1';
         import { db, collection, getDocs, deleteDoc, setDoc, doc, addDoc, updateDoc, getDoc, query, where, writeBatch } from './js/firebase.js';
+import { currentReportingRepresentative as repDisplay } from './js/representative-labels.mjs';
 import {adminReady} from './js/order-admin-session.js?v=20261207-admin';
 import {initializeSettingsCache,readSettingCollection,readSettingDocument,markSettingDatasetsChanged} from './js/settings-local-cache.js?v=20261221_reads2';
 initializeSettingsCache((await adminReady).uid);
@@ -1463,7 +1464,7 @@ initializeSettingsCache((await adminReady).uid);
             repsOptions.forEach(rep => {
                 const selected = rep.id === normalizedSelected ? ' selected' : '';
                 if (selected) hasSelected = true;
-                baseOptions.push(`<option value="${escapeHtml(rep.id)}"${selected}>${escapeHtml(rep.name || rep.id)}</option>`);
+                baseOptions.push(`<option value="${escapeHtml(rep.id)}"${selected}>${escapeHtml(repDisplay(rep.name) || rep.id)}</option>`);
             });
 
             if (!hasSelected && normalizedSelected) {
@@ -1669,7 +1670,7 @@ initializeSettingsCache((await adminReady).uid);
                     reportRows.push({
                         'Order ID': orderDoc.id,
                         'Order Date': serializeForExcel(order.createdAt || order.updatedAt),
-                        'Representative': order.repName || order.representativeName || '',
+                        'Representative': repDisplay(order.repName || order.representativeName) || '',
                         'Pharmacy': order.pharmacyName || '',
                         'Product Name': item.name || '',
                         'Item Index': itemIndex + 1,
@@ -2330,7 +2331,7 @@ initializeSettingsCache((await adminReady).uid);
                 tableBody.innerHTML = rows.map(row => `<tr>
                     <td><strong>${escapeHtml(row.name || `صيدلية بدون اسم`)}</strong></td>
                     <td>${escapeHtml(row.pharmacyCode || row.pharmacy_code || `-`)}</td>
-                    <td>${escapeHtml(row.repName || row.rep_name || row.rep || row.baseRepName || `-`)}</td>
+                    <td>${escapeHtml(repDisplay(row.repName || row.rep_name || row.rep || row.baseRepName) || `-`)}</td>
                     <td>${escapeHtml(row.supervisor || `-`)}</td>
                     <td>${escapeHtml(row.area || `-`)}</td>
                     <td class="recent-pharmacy-date">${escapeHtml(formatter.format(row.addedDate))}</td>
@@ -3019,12 +3020,12 @@ initializeSettingsCache((await adminReady).uid);
 <script type="module">
 import {adminReady} from './js/order-admin-session.js?v=20261207-admin';
 await adminReady;
-await import('./js/pharmacy-search.js?v=20261221_reads2');
+await import('./js/pharmacy-search.js?v=20261221_rep_display');
 </script>
 <script type="module">
 import {adminReady} from './js/order-admin-session.js?v=20261207-admin';
 await adminReady;
-await import('./js/settings-workspace.js?v=20261221_reads2');
+await import('./js/settings-workspace.js?v=20261221_rep_display');
 </script>
 </body>
 </html>

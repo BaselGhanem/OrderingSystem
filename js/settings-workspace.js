@@ -1,5 +1,5 @@
 import {isMasterUnlocked,readMasterVault,unlockMaster,lockMaster,renewMaster} from './settings-master-session.js?v=20261215_2';
-import {loadTool} from './admin-hub.js?v=20261221_reads2';
+import {loadTool} from './admin-hub.js?v=20261221_rep_display';
 
 const artwork = {
     box: '<path d="M13 27 36 14l23 13v23L36 64 13 50z"/><path d="m13 27 23 13 23-13M36 40v24M24 21l23 13v10"/>',
@@ -244,7 +244,7 @@ async function lazyTool(tool) {
     }
     try {
         if (tool.key === 'forecast') {
-            const {mount,resetForecast:reset} = await import('./forecast-admin.js?v=20261215_google_menu');
+            const {mount,resetForecast:reset} = await import('./forecast-admin.js?v=20261221_rep_display');
             resetForecast=reset;
             if (isMasterUnlocked()) await mount({masterMode:true});
         } else await import('./regular-bonus-admin.js?v=20261221_reads2');

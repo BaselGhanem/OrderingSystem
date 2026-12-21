@@ -531,6 +531,7 @@ export default `<!DOCTYPE html>
 
     <script type="module">
         import { db, doc, updateDoc } from './js/firebase.js';
+import { currentReportingRepresentative as repDisplay } from './js/representative-labels.mjs';
         import {readSettingCollection,markSettingDatasetsChanged} from './js/settings-local-cache.js?v=20261221_reads2';
 
         const state = {
@@ -695,7 +696,7 @@ export default `<!DOCTYPE html>
                 if (filter === 'missing' && !missing) return false;
                 if (filter === 'filled' && missing) return false;
                 if (!search) return true;
-                const haystack = normalizeText(\`\${row.code} \${row.name} \${row.repName} \${row.repId} \${row.area}\`);
+                const haystack = normalizeText(\`\${row.code} \${row.name} \${repDisplay(row.repName)} \${row.repName} \${row.repId} \${row.area}\`);
                 return haystack.includes(search);
             });
         }
@@ -715,7 +716,7 @@ export default `<!DOCTYPE html>
                         <td>\${index + 1}</td>
                         <td class="ltr-code">\${escapeHtml(row.code || '-')}</td>
                         <td>\${escapeHtml(row.name || '-')}</td>
-                        <td>\${escapeHtml(row.repName || '-')}</td>
+                        <td>\${escapeHtml(repDisplay(row.repName) || '-')}</td>
                         <td><input type="text" class="editable-area" value="\${escapeHtml(missing ? '' : row.area)}" placeholder="اكتب المنطقة"></td>
                         <td>\${missing ? '<span class="badge badge-missing">بلا منطقة</span>' : '<span class="badge badge-ok">مكتملة</span>'}</td>
                         <td><button type="button" class="btn-area btn-green save-row-btn" data-id="\${escapeHtml(row.id)}" style="min-height:36px;padding:7px 12px;">حفظ</button></td>
@@ -759,7 +760,7 @@ export default `<!DOCTYPE html>
                 'Document_ID': row.id,
                 'كود الصيدلية': row.code || '',
                 'اسم الصيدلية': row.name || '',
-                'المندوب': row.repName || '',
+                'المندوب': repDisplay(row.repName) || '',
                 'المنطقة الحالية': isAreaMissing(row.area) ? '' : row.area
             }));
         }
@@ -868,7 +869,7 @@ export default `<!DOCTYPE html>
                     <tr>
                         <td class="ltr-code">\${escapeHtml(row.code || '-')}</td>
                         <td>\${escapeHtml(row.name || '-')}</td>
-                        <td>\${escapeHtml(row.repName || '-')}</td>
+                        <td>\${escapeHtml(repDisplay(row.repName) || '-')}</td>
                         <td>\${escapeHtml(row.oldArea || '-')}</td>
                         <td>\${escapeHtml(row.newArea || '-')}</td>
                     </tr>

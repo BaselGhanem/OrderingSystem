@@ -1,3 +1,4 @@
+import { currentReportingRepresentative as repDisplay } from './representative-labels.mjs';
 import {readSettingCollection} from './settings-local-cache.js?v=20261221_reads2';
 const input = document.getElementById(`pharmacySearchInput`);
 const matches = document.getElementById(`pharmacyMatches`);
@@ -15,7 +16,7 @@ function addMatch(row) {
     const name = document.createElement(`strong`);
     name.textContent = row.name || `صيدلية بدون اسم`;
     const detail = document.createElement(`span`);
-    detail.textContent = [row.pharmacyCode || row.pharmacy_code, row.area, row.repName].filter(Boolean).join(` · `);
+    detail.textContent = [row.pharmacyCode || row.pharmacy_code, row.area, repDisplay(row.repName)].filter(Boolean).join(` · `);
     button.append(name, detail);
     button.addEventListener(`click`, () => {
         matches.querySelectorAll(`button`).forEach(item => item.classList.remove(`selected`));
